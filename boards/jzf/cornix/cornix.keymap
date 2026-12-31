@@ -55,6 +55,11 @@
     };
 };
 
+&sk {
+    release-after-ms = <2000>;
+    quick-release;
+};
+
 &inc_dec_kp {
     tap-ms = <20>;
 };
@@ -216,6 +221,84 @@
             key-positions = <14 15>;
             bindings = <&kp LC(LS(TAB))>;
         }; // S + D -> Ctrl+Shift+Tab
+
+        // One-shot modifiers: press two or more together, they apply to the next key.
+        combo_once_ctrl_win {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <38 39>;
+            bindings = <&sk LC(LGUI)>;
+        };
+
+        combo_once_ctrl_alt {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <38 40>;
+            bindings = <&sk LC(LALT)>;
+        };
+
+        combo_once_ctrl_shift {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <38 24>;
+            bindings = <&sk LC(LSHFT)>;
+        };
+
+        combo_once_win_alt {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <39 40>;
+            bindings = <&sk LG(LALT)>;
+        };
+
+        combo_once_win_shift {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <39 24>;
+            bindings = <&sk LG(LSHFT)>;
+        };
+
+        combo_once_alt_shift {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <40 24>;
+            bindings = <&sk LA(LSHFT)>;
+        };
+
+        combo_once_ctrl_win_alt {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <38 39 40>;
+            bindings = <&sk LG(LC(LALT))>;
+        };
+
+        combo_once_ctrl_win_shift {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <38 39 24>;
+            bindings = <&sk LG(LC(LSHFT))>;
+        };
+
+        combo_once_ctrl_alt_shift {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <38 40 24>;
+            bindings = <&sk LA(LC(LSHFT))>;
+        };
+
+        combo_once_win_alt_shift {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <39 40 24>;
+            bindings = <&sk LA(LG(LSHFT))>;
+        };
+
+        combo_once_ctrl_win_alt_shift {
+            timeout-ms = <80>;
+            layers = <0 4 5>;
+            key-positions = <38 39 40 24>;
+            bindings = <&sk LA(LG(LC(LSHFT)))>;
+        };
 
         combo_right_click {
             timeout-ms = <50>;
