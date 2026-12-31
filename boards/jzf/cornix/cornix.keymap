@@ -1,64 +1,276 @@
 /*
- * Copyright (c) 2024 The ZMK Contributors
+ * Personal Cornix layout converted from cornix.vil (Vial/RMK).
+ * Target: hitsmaxft/zmk-keyboard-cornix v3.0.1, LAYOUT_50.
+ * Install as config/cornix.keymap in your fork; retain upstream board,
+ * dongle shields, build.yaml and manifest. Build before flashing.
  *
- * SPDX-License-Identifier: MIT
+ * Matrix order: 12 + 12 + 14 + 12, verified against config/cornix.json
+ * and boards/jzf/cornix/cornix-layouts.dtsi.
+ * All 10 original layers retained; KC_NO maps to &none, not &trans.
+ *
+ * RMK USER00/01/02/05 assumed to be BT0/BT1/BT2/Clear active bond
+ * (RMK default three profiles). USER05 is destructive to the active bond!
+ * No new keys or outputs added.
+ *
+ * Vial macros M0/M1/M2/M4 are one-shot ZMK macros (copy/paste/undo/
+ * select all); M3=Ctrl+Space is a timed Ctrl chord on the encoder.
+ * Vial tap-dance 0 is defined in the export but not assigned
+ * to any key; it is intentionally omitted.
+ *
+ * Vial encoder export order is CW then CCW. Assumed index 0=left,
+ * index 1=right (same order as the Cornix ZMK sensors).
+ * Note: CW volume down / CCW volume up on layers 1-9 is intentional.
+ * 
+ * Hold/tap tuning: Vial 250 ms tapping and 50 ms combos.
+ * Chordal Hold/Flow Tap are approximated for right Shift mod-taps with
+ * balanced + positional trigger + 120 ms prior idle. Layer-tap uses
+ * hold-preferred for immediate symbol access. Tune after hardware testing.
  */
 
 #include <behaviors.dtsi>
-#include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/bt.h>
+#include <dt-bindings/zmk/pointing.h>
+
+&mt {
+    tapping-term-ms = <250>;
+    flavor = "balanced";
+    require-prior-idle-ms = <120>;
+    // Other hand and thumb keys can resolve an intentional Shift chord.
+    hold-trigger-key-positions = <0 1 2 3 4 5 12 13 14 15 16 17 24 25 26 27 28 29 30 38 39 40 41 42 43 44 45 46>;
+    hold-trigger-on-release;
+};
+
+&lt {
+    tapping-term-ms = <250>;
+    flavor = "hold-preferred";
+};
+
+&inc_dec_kp {
+    tap-ms = <20>;
+};
+
+// A scroll behavior needs enough pressed time to emit a wheel report.
+// One 16 ms tick at 63 units/s is approximately one wheel step.
+&msc {
+    trigger-period-ms = <16>;
+    time-to-max-speed-ms = <0>;
+    acceleration-exponent = <0>;
+};
 
 / {
+    behaviors {
+        vial_scroll_encoder: vial_scroll_encoder {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&msc MOVE_Y(63)>, <&msc MOVE_Y(-63)>;
+            tap-ms = <25>;
+        };
+    };
+
+    macros {
+        vial_copy: vial_copy {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Copy";
+            tap-ms = <20>;
+            wait-ms = <0>;
+            bindings = <&macro_tap &kp LC(C)>;
+        };
+
+        vial_paste: vial_paste {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Paste";
+            tap-ms = <20>;
+            wait-ms = <0>;
+            bindings = <&macro_tap &kp LC(V)>;
+        };
+
+        vial_undo: vial_undo {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Undo";
+            tap-ms = <20>;
+            wait-ms = <0>;
+            bindings = <&macro_tap &kp LC(Z)>;
+        };
+
+        vial_select_all: vial_select_all {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Select All";
+            tap-ms = <20>;
+            wait-ms = <0>;
+            bindings = <&macro_tap &kp LC(A)>;
+        };
+    };
+
+    combos {
+        compatible = "zmk,combos";
+
+        combo_vial_5 {
+            timeout-ms = <50>;
+            layers = <0>;
+            key-positions = <15 16>;
+            bindings = <&mkp MB2>;
+        }; // KC_D + KC_F -> KC_BTN2
+
+        combo_vial_6 {
+            timeout-ms = <50>;
+            layers = <0>;
+            key-positions = <26 27>;
+            bindings = <&vial_copy>;
+        }; // KC_X + KC_C -> M0
+
+        combo_vial_7 {
+            timeout-ms = <50>;
+            layers = <0>;
+            key-positions = <27 28>;
+            bindings = <&vial_paste>;
+        }; // KC_C + KC_V -> M1
+
+        combo_vial_8 {
+            timeout-ms = <50>;
+            layers = <0>;
+            key-positions = <25 26>;
+            bindings = <&vial_undo>;
+        }; // KC_Z + KC_X -> M2
+
+        combo_vial_9 {
+            timeout-ms = <50>;
+            layers = <0>;
+            key-positions = <25 13>;
+            bindings = <&vial_select_all>;
+        }; // KC_Z + KC_A -> M4
+
+        combo_vial_10 {
+            timeout-ms = <50>;
+            layers = <0>;
+            key-positions = <19 20>;
+            bindings = <&mkp MB1>;
+        }; // KC_J + KC_K -> KC_BTN1
+
+        combo_vial_11 {
+            timeout-ms = <50>;
+            layers = <0>;
+            key-positions = <28 29>;
+            bindings = <&kp RS(RET)>;
+        }; // KC_V + KC_B -> RSFT(KC_ENTER)
+
+    };
+
     keymap {
         compatible = "zmk,keymap";
 
-        default_layer {
-            // -----------------------------------------------------------------------------------------
-            // |  TAB |  Q  |  W  |  E  |  R  |  T  |      |   |      |  Y  |  U  |  I  |  O  |  P  | BKSP |
-            // | CTRL |  A  |  S  |  D  |  F  |  G  |      |   |      |  H  |  J  |  K  |  L  |  ;  |  '   |
-            // | SHFT |  Z  |  X  |  C  |  V  |  B  |      |   |      |  N  |  M  |  ,  |  .  |  /  | ESC  |
-            //                    | GUI | LWR | SPC | SPC2 |   | ENT2 | ENT | RSE | ALT |
-
+        base_layer {
+            display-name = "Base";
             bindings = <
-&kp TAB    &kp Q   &kp W   &kp E     &kp R  &kp T                                &kp Y    &kp U  &kp I      &kp O    &kp P     &kp BSPC
-&kp LCTRL  &kp A   &kp S   &kp D     &kp F  &kp G                                &kp H    &kp J  &kp K      &kp L    &kp SEMI  &kp SQT
-&kp LSHFT  &kp Z   &kp X   &kp C     &kp V  &kp B      &kp CAPSLOCK  &kp K_MUTE  &kp N    &kp M  &kp COMMA  &kp DOT  &kp FSLH  &kp ESC
-&trans     &trans  &trans  &kp LGUI  &mo 1  &kp SPACE                            &kp RET  &mo 2  &kp RALT   &trans   &trans    &trans
+                &kp ESC             &kp Q               &kp W               &kp E               &kp R               &kp T                 &kp Y               &kp U               &kp I               &kp O               &kp P               &kp BSPC
+                &kp TAB             &kp A               &kp S               &kp D               &kp F               &kp G                 &kp H               &kp J               &kp K               &kp L               &kp SQT             &kp RET
+                &kp LSHFT           &kp Z               &kp X               &kp C               &kp V               &kp B               &to 0                 &mkp MB3            &kp N               &kp M               &kp COMMA           &kp DOT             &mt RSHFT UP        &mt RSHFT FSLH
+                &kp LCTRL           &kp LGUI            &kp LALT            &mo 2               &mo 1               &kp SPACE             &lt 1 SPACE         &mo 1               &mo 2               &kp LEFT            &kp DOWN            &kp RIGHT
             >;
-
-            sensor-bindings =
-                <&inc_dec_kp C_VOLUME_UP C_VOLUME_DOWN>,
-                <&inc_dec_kp PAGE_UP PAGE_DOWN>;
+            sensor-bindings = <&inc_dec_kp LC(SPACE) LC(SPACE)>, <&vial_scroll_encoder>;
         };
 
-        lower_layer {
-            // -----------------------------------------------------------------------------------------
-            // |  TAB |  1  |  2  |  3  |  4  |  5  |      |   |      |  6  |  7  |  8  |  9  |  0  | BKSP |
-            // | BTCLR| BT1 | BT2 | BT3 | BT4 | BT5 |      |   |      | LFT | DWN |  UP | RGT |     |      |
-            // | SHFT |     |     |     |     |     |      |   |      |     |     |     |     |     |      |
-            //                    | GUI |     | SPC | SPC2 |   | ENT2 | ENT |     | ALT |
-
+        number_layer {
+            display-name = "Numbers";
             bindings = <
-&kp TAB     &kp N1        &kp N2        &kp N3        &kp N4        &kp N5                        &kp N6    &kp N7    &kp N8    &kp N9     &kp N0  &kp BSPC
-&bt BT_CLR  &bt BT_SEL 0  &bt BT_SEL 1  &bt BT_SEL 2  &bt BT_SEL 3  &bt BT_SEL 4                  &kp LEFT  &kp DOWN  &kp UP    &kp RIGHT  &trans  &trans
-&kp LSHFT   &trans        &trans        &trans        &trans        &trans        &trans  &trans  &trans    &trans    &trans    &trans     &none   &none
-&trans      &trans        &trans        &trans        &trans        &kp SPACE                     &kp RET   &trans    &kp RALT  &trans     &trans  &trans
+                &kp GRAVE           &kp N1              &kp N2              &kp N3              &kp N4              &kp N5                &kp N6              &kp N7              &kp N8              &kp N9              &kp N0              &kp DEL
+                &none               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &none
+                &none               &none               &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp MINUS           &kp EQUAL           &kp LS(MINUS)       &kp LS(EQUAL)       &none               &none
+                &none               &none               &none               &mo 3               &none               &none                 &none               &none               &none               &none               &none               &none
             >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
 
-        raise_layer {
-            // -----------------------------------------------------------------------------------------
-            // |  TAB |  !  |  @  |  #  |  $  |  %  |      |   |      |  ^  |  &  |  *  |  (  |  )  | BKSP |
-            // | CTRL |     |     |     |     |     |      |   |      |  -  |  =  |  [  |  ]  |  \  |  `   |
-            // | SHFT |     |     |     |     |     |      |   |      |  _  |  +  |  {  |  }  |  |  |  ~   |
-            //                    | GUI |     | SPC | SPC2 |   | ENT2 | ENT |     | ALT |
-
+        function_layer {
+            display-name = "Functions";
             bindings = <
-&kp TAB    &kp EXCL  &kp AT  &kp HASH  &kp DLLR  &kp PRCNT                &kp CARET  &kp AMPS   &kp ASTERISK  &kp LPAR  &kp RPAR  &kp BSPC
-&kp LCTRL  &trans    &trans  &trans    &trans    &trans                   &kp MINUS  &kp EQUAL  &kp LBKT      &kp RBKT  &kp BSLH  &kp GRAVE
-&kp LSHFT  &trans    &trans  &trans    &trans    &trans     &none  &none  &kp UNDER  &kp PLUS   &kp LBRC      &kp RBRC  &kp PIPE  &kp TILDE
-&trans     &trans    &trans  &trans    &trans    &kp SPACE                &kp RET    &trans     &kp RALT      &trans    &trans    &trans
+                &kp LS(GRAVE)       &kp F1              &kp F2              &kp F3              &kp F4              &kp F5                &kp F6              &kp F7              &kp F8              &kp F9              &kp F10             &kp F11
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &kp F12
+                &none               &none               &none               &none               &none               &none               &to 0                 &mkp MB3            &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &mo 3               &none                 &none               &none               &none               &none               &none               &none
             >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
+        };
+
+        symbol_bt_layer {
+            display-name = "Symbols/BT";
+            bindings = <
+                &none               &kp F1              &kp F2              &kp F3              &kp F4              &kp F5                &kp F6              &kp F7              &kp F8              &kp F9              &kp F10             &kp F11
+                &bt BT_SEL 0        &none               &none               &none               &kp LS(SEMI)        &kp LS(MINUS)         &kp LS(EQUAL)       &kp LS(SQT)         &kp LS(LBKT)        &kp LS(RBKT)        &kp LS(BSLH)        &kp F12
+                &bt BT_SEL 1        &none               &none               &none               &none               &none               &to 0                 &mkp MB3            &none               &none               &kp LS(COMMA)       &kp LS(DOT)         &kp LS(FSLH)        &bt BT_CLR
+                &bt BT_SEL 2        &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
+        };
+
+        reserved_4 {
+            display-name = "Reserved 4";
+            bindings = <
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none               &kp C_MUTE            &mkp MB3            &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
+        };
+
+        reserved_5 {
+            display-name = "Reserved 5";
+            bindings = <
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none               &kp C_MUTE            &mkp MB3            &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
+        };
+
+        reserved_6 {
+            display-name = "Reserved 6";
+            bindings = <
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none               &kp C_MUTE            &mkp MB3            &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
+        };
+
+        reserved_7 {
+            display-name = "Reserved 7";
+            bindings = <
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none               &kp C_MUTE            &mkp MB3            &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
+        };
+
+        reserved_8 {
+            display-name = "Reserved 8";
+            bindings = <
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none               &kp C_MUTE            &mkp MB3            &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
+        };
+
+        reserved_9 {
+            display-name = "Reserved 9";
+            bindings = <
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none               &kp C_MUTE            &mkp MB3            &none               &none               &none               &none               &none               &none
+                &none               &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &none
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
     };
 };
