@@ -28,6 +28,7 @@
  */
 
 #include <behaviors.dtsi>
+#include <input/processors.dtsi>
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/pointing.h>
@@ -46,6 +47,14 @@
     flavor = "hold-preferred";
 };
 
+// Holding A on the MOUSE layer slows the pointer to a third.
+&mmv_input_listener {
+    precision {
+        layers = <3>;
+        input-processors = <&zip_xy_scaler 1 3>;
+    };
+};
+
 &inc_dec_kp {
     tap-ms = <20>;
 };
@@ -60,6 +69,20 @@
 
 / {
     behaviors {
+        td_alt: tap_dance_alt {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <200>;
+            bindings = <&kp LALT>, <&kp LC(SPACE)>;
+        };
+
+        td_win: tap_dance_win {
+            compatible = "zmk,behavior-tap-dance";
+            #binding-cells = <0>;
+            tapping-term-ms = <200>;
+            bindings = <&kp LGUI>, <&kp LC(W)>;
+        };
+
         // Auto shift: tap for the key, hold for its shifted form.
         ash: auto_shift {
             compatible = "zmk,behavior-hold-tap";
@@ -185,6 +208,14 @@
             bindings = <&kp LA(TAB)>;
         }; // Tab + A -> Alt+Tab
 
+        combo_prev_tab_ds {
+            timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
+            layers = <0 1>;
+            key-positions = <14 15>;
+            bindings = <&kp LC(LS(TAB))>;
+        }; // S + D -> Ctrl+Shift+Tab
+
         combo_right_click {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
@@ -222,8 +253,8 @@
 
         // NUM + FUNC held in either order -> SYM
         symbols {
-            if-layers = <2 3>;
-            then-layer = <4>;
+            if-layers = <4 5>;
+            then-layer = <6>;
         };
     };
 
@@ -235,8 +266,8 @@
             bindings = <
                 &kp ESC             &kp Q               &kp W               &kp E               &kp R               &kp T                 &kp Y               &kp U               &kp I               &kp O               &kp P               &kp BSPC
                 &kp TAB             &kp A               &kp S               &kp D               &kp F               &kp G                 &kp H               &kp J               &kp K               &kp L               &kp SQT             &kp RET
-                &kp LSHFT           &kp Z               &kp X               &kp C               &kp V               &kp B               &tog 1                &mkp MB3            &kp N               &kp M               &kp COMMA           &kp DOT             &mt RSHFT UP        &mt RSHFT FSLH
-                &kp LCTRL           &kp LGUI            &kp LALT            &mo 3               &mo 2               &kp SPACE             &lt 2 SPACE         &mo 2               &mo 3               &kp LEFT            &kp DOWN            &kp RIGHT
+                &kp LSHFT           &kp Z               &kp X               &kp C               &kp V               &kp B               &tog 1                &tog 2              &kp N               &kp M               &kp COMMA           &kp DOT             &mt RSHFT UP        &mt RSHFT FSLH
+                &kp LCTRL           &td_win             &td_alt             &mo 5               &mo 4               &kp SPACE             &lt 4 SPACE         &mo 4               &mo 5               &kp LEFT            &kp DOWN            &kp RIGHT
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
@@ -248,6 +279,28 @@
                 &trans                 &ash LS(A) A           &ash LS(S) S           &ash LS(D) D           &ash LS(F) F           &ash LS(G) G           &ash LS(H) H           &ash LS(J) J           &ash LS(K) K           &ash LS(L) L           &ash LS(SQT) SQT       &trans
                 &trans                 &ash LS(Z) Z           &ash LS(X) X           &ash LS(C) C           &ash LS(V) V           &ash LS(B) B           &tog 1                 &trans                 &ash LS(N) N           &ash LS(M) M           &ash LS(COMMA) COMMA   &ash LS(DOT) DOT       &trans                 &trans
                 &trans                 &trans                 &trans                 &trans                 &trans                 &trans                 &trans                 &trans                 &trans                 &trans                 &trans                 &trans
+            >;
+            sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
+        };
+
+        mouse_layer {
+            display-name = "MOUSE";
+            bindings = <
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans               &mo 3                &mkp MB3             &mkp MB2             &mkp MB1             &trans               &mmv MOVE_LEFT       &mmv MOVE_DOWN       &mmv MOVE_UP         &mmv MOVE_RIGHT      &trans               &trans
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &tog 2               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
+            >;
+            sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
+        };
+
+        mouse_slow_layer {
+            display-name = "SLOW";
+            bindings = <
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
