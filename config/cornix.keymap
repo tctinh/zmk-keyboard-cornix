@@ -77,14 +77,14 @@
         td_alt: tap_dance_alt {
             compatible = "zmk,behavior-tap-dance";
             #binding-cells = <0>;
-            tapping-term-ms = <200>;
+            tapping-term-ms = <300>;
             bindings = <&kp LALT>, <&kp LC(SPACE)>;
         };
 
         td_win: tap_dance_win {
             compatible = "zmk,behavior-tap-dance";
             #binding-cells = <0>;
-            tapping-term-ms = <200>;
+            tapping-term-ms = <300>;
             bindings = <&kp LGUI>, <&kp LC(W)>;
         };
 

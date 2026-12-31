@@ -12,23 +12,43 @@ struct autoshift_state {
     bool on;
 };
 
-static lv_obj_t *icon;
-static const lv_point_precise_t arrow[] = {{6, 0},  {12, 6}, {9, 6}, {9, 11},
-                                           {3, 11}, {3, 6},  {0, 6}, {6, 0}};
+/* Mirrors the private struct in dongle_display's widgets/modifiers.c. */
+struct modifier_symbol {
+    uint8_t modifier;
+    const lv_img_dsc_t *symbol_dsc;
+    lv_obj_t *symbol;
+    lv_obj_t *selection_line;
+    bool is_active;
+};
+extern struct modifier_symbol ms_shift;
 
+static lv_obj_t *box;
+static lv_point_precise_t corners[5];
+
+/* A frame around the shift symbol of the modifiers widget. */
 static void autoshift_update(struct autoshift_state state) {
-    if (icon == NULL) {
-        /* Top layer of the display, so the stock status screen stays untouched. */
-        icon = lv_line_create(lv_layer_top());
-        lv_line_set_points(icon, arrow, ARRAY_SIZE(arrow));
-        lv_obj_set_style_line_width(icon, 1, 0);
-        lv_obj_set_style_line_color(icon, lv_color_black(), 0);
-        lv_obj_align(icon, LV_ALIGN_TOP_MID, 0, 2);
+    if (box == NULL) {
+        if (!state.on || ms_shift.symbol == NULL) {
+            return;
+        }
+        lv_area_t area;
+        lv_obj_update_layout(ms_shift.symbol);
+        lv_obj_get_coords(ms_shift.symbol, &area);
+        const int32_t x1 = area.x1 - 1, y1 = area.y1 - 1, x2 = area.x2 + 1, y2 = area.y2 + 1;
+        corners[0] = (lv_point_precise_t){x1, y1};
+        corners[1] = (lv_point_precise_t){x2, y1};
+        corners[2] = (lv_point_precise_t){x2, y2};
+        corners[3] = (lv_point_precise_t){x1, y2};
+        corners[4] = corners[0];
+        box = lv_line_create(lv_layer_top());
+        lv_line_set_points(box, corners, ARRAY_SIZE(corners));
+        lv_obj_set_style_line_width(box, 1, 0);
+        lv_obj_set_style_line_color(box, lv_color_black(), 0);
     }
     if (state.on) {
-        lv_obj_remove_flag(icon, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(box, LV_OBJ_FLAG_HIDDEN);
     } else {
-        lv_obj_add_flag(icon, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(box, LV_OBJ_FLAG_HIDDEN);
     }
 }
 
