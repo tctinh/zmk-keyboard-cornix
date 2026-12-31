@@ -47,3 +47,15 @@ include:
     shield: settings_reset
     snippet: studio-rpc-usb-uart nrf52840-nosd
     artifact-name: reset_nicenano_nosd
+
+  # nice!nano dongle with SSD1306 OLED. Keeps the SoftDevice (app at 0x26000),
+  # so the dongle's original firmware can be flashed back directly.
+  - board: nice_nano//zmk
+    shield: cornix_dongle_adapter cornix_dongle_ssd1306 dongle_display
+    snippet: studio-rpc-usb-uart
+    artifact-name: cornix_dongle_ssd1306_sd
+
+  - board: nice_nano//zmk
+    shield: settings_reset
+    snippet: studio-rpc-usb-uart
+    artifact-name: reset_nicenano_sd
