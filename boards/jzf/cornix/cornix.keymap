@@ -109,12 +109,13 @@
     combos {
         compatible = "zmk,combos";
 
-        combo_vial_5 {
+        combo_ctrl_tab {
             timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
             layers = <0>;
             key-positions = <15 16>;
-            bindings = <&mkp MB2>;
-        }; // KC_D + KC_F -> KC_BTN2
+            bindings = <&kp LC(TAB)>;
+        }; // D + F -> Ctrl+Tab
 
         combo_vial_6 {
             timeout-ms = <50>;
@@ -157,6 +158,22 @@
             key-positions = <28 29>;
             bindings = <&kp RS(RET)>;
         }; // KC_V + KC_B -> RSFT(KC_ENTER)
+
+        combo_ctrl_shift_tab {
+            timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
+            layers = <0>;
+            key-positions = <13 14>;
+            bindings = <&kp LC(LS(TAB))>;
+        }; // A + S -> Ctrl+Shift+Tab
+
+        combo_alt_tab {
+            timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
+            layers = <0>;
+            key-positions = <12 13>;
+            bindings = <&kp LA(TAB)>;
+        }; // Tab + A -> Alt+Tab
 
     };
 
