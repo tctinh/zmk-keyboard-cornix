@@ -144,6 +144,25 @@
             bindings = <&kp>, <&kp>;
         };
 
+        // The key right of L: : on its own, ; with Shift.
+        colon: colon {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp COLON>, <&kp SEMI>;
+            mods = <(MOD_LSFT|MOD_RSFT)>;
+        };
+
+        // The same key with auto shift: hold for ;
+        ash_colon: auto_shift_colon {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "tap-preferred";
+            tapping-term-ms = <250>;
+            require-prior-idle-ms = <125>;
+            quick-tap-ms = <150>;
+            bindings = <&kp>, <&colon>;
+        };
+
         vial_scroll_encoder: vial_scroll_encoder {
             compatible = "zmk,behavior-sensor-rotate";
             #sensor-binding-cells = <0>;
@@ -431,7 +450,7 @@
             display-name = "BASE";
             bindings = <
                 &kp ESC             &kp Q               &kp W               &kp E               &kp R               &kp T                 &kp Y               &kp U               &kp I               &kp O               &kp P               &kp BSPC
-                &kp TAB             &kp A               &kp S               &kp D               &kp F               &kp G                 &kp H               &kp J               &kp K               &kp L               &kp SQT             &kp RET
+                &kp TAB             &kp A               &kp S               &kp D               &kp F               &kp G                 &kp H               &kp J               &kp K               &kp L               &colon             &kp RET
                 &kp LSHFT           &kp Z               &kp X               &kp C               &kp V               &kp B               &tog 4                &tog 5              &kp N               &kp M               &kp COMMA           &kp DOT             &mt RSHFT UP        &mt RSHFT FSLH
                 &kp LCTRL           &td_win             &td_alt             &mo 2               &mo 1               &kp SPACE             &num_space 1 SPACE         &mo 1               &mo 2               &kp LEFT            &kp DOWN            &kp RIGHT
             >;
@@ -442,8 +461,8 @@
             display-name = "NUM";
             bindings = <
                 &kp GRAVE           &kp N1              &kp N2              &kp N3              &kp N4              &kp N5                &kp N6              &kp N7              &kp N8              &kp N9              &kp N0              &kp DEL
-                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp COLON          &kp SQT
-                &trans               &none               &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &kp RPAR               &none
+                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &kp SQT
+                &trans               &none               &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &none               &none
                 &trans               &trans               &trans               &trans              &trans              &trans                &trans              &trans              &trans              &none               &none               &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
@@ -475,7 +494,7 @@
             display-name = "BASE";
             bindings = <
                 &trans                 &ash LS(Q) Q           &ash LS(W) W           &ash LS(E) E           &ash LS(R) R           &ash LS(T) T           &ash LS(Y) Y           &ash LS(U) U           &ash LS(I) I           &ash LS(O) O           &ash LS(P) P           &trans
-                &trans                 &ash LS(A) A           &ash LS(S) S           &ash LS(D) D           &ash LS(F) F           &ash LS(G) G           &ash LS(H) H           &ash LS(J) J           &ash LS(K) K           &ash LS(L) L           &ash LS(SQT) SQT       &trans
+                &trans                 &ash LS(A) A           &ash LS(S) S           &ash LS(D) D           &ash LS(F) F           &ash LS(G) G           &ash LS(H) H           &ash LS(J) J           &ash LS(K) K           &ash LS(L) L           &ash_colon SEMI 0       &trans
                 &trans                 &ash LS(Z) Z           &ash LS(X) X           &ash LS(C) C           &ash LS(V) V           &ash LS(B) B           &tog 4                 &trans                 &ash LS(N) N           &ash LS(M) M           &ash LS(COMMA) COMMA   &ash LS(DOT) DOT       &trans                 &ash LS(FSLH) FSLH
                 &trans                 &trans                 &trans                 &mo 9                  &mo 7                  &trans                 &num_space 7 SPACE            &mo 7                  &mo 9                  &trans                 &trans                 &trans
             >;
@@ -509,8 +528,8 @@
             display-name = "NUM";
             bindings = <
                 &kp GRAVE           &kp N1              &kp N2              &kp N3              &kp N4              &kp N5                &kp N6              &kp N7              &kp N8              &kp N9              &kp N0              &kp DEL
-                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp COLON          &kp SQT
-                &trans               &none               &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &kp RPAR               &none
+                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &kp SQT
+                &trans               &none               &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &none               &none
                 &trans               &trans               &trans               &trans              &trans              &trans                &trans              &trans              &trans              &none               &none               &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
@@ -521,8 +540,8 @@
             display-name = "NUM";
             bindings = <
                 &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5         &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
-                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp COLON          &ash LS(SQT) SQT
-                &trans               &none               &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &kp RPAR               &none
+                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &ash LS(SQT) SQT
+                &trans               &none               &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &none               &none
                 &trans               &trans               &trans               &trans              &trans              &trans                &trans              &trans              &trans              &none               &none               &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;

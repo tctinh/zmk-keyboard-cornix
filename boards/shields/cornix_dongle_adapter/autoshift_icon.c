@@ -26,6 +26,13 @@ struct modifier_symbol {
 extern struct modifier_symbol ms_shift;
 extern struct modifier_symbol ms_alt;
 extern struct modifier_symbol ms_win;
+extern struct modifier_symbol ms_control;
+/* dongle_display shows these from left to right, then Shift. They get the order of
+ * the keys instead: Ctrl, Win, Alt. */
+#define FIRST ms_win
+#define SECOND ms_alt
+#define THIRD ms_control
+LV_IMG_DECLARE(control_icon);
 LV_IMG_DECLARE(opt_icon);
 LV_IMG_DECLARE(cmd_icon);
 LV_IMG_DECLARE(alternate_icon);
@@ -71,19 +78,24 @@ ZMK_SUBSCRIPTION(autoshift_icon, zmk_layer_state_changed);
 
 void modifier_symbols_set(bool mac) {
     static bool shown;
-    if (mac == shown || ms_alt.symbol == NULL || ms_win.symbol == NULL) {
+    if (mac == shown || SECOND.symbol == NULL || THIRD.symbol == NULL) {
         return;
     }
     shown = mac;
-    lv_image_set_src(ms_alt.symbol, mac ? &opt_icon : &alternate_icon);
-    lv_image_set_src(ms_win.symbol, mac ? &cmd_icon : &super_icon);
+    lv_image_set_src(SECOND.symbol, mac ? &cmd_icon : &super_icon);
+    lv_image_set_src(THIRD.symbol, mac ? &opt_icon : &alternate_icon);
 }
 
-/* Start with the Linux symbols instead of the word ALT and the Windows logo. Runs
- * before the screen is built. */
+/* Runs before the screen is built. Starts with the Linux symbols instead of the word
+ * ALT and the Windows logo. */
 static int modifier_symbols_init(void) {
-    ms_alt.symbol_dsc = &alternate_icon;
-    ms_win.symbol_dsc = &super_icon;
+    const uint8_t win = ms_win.modifier, alt = ms_alt.modifier, control = ms_control.modifier;
+    FIRST.modifier = control;
+    FIRST.symbol_dsc = &control_icon;
+    SECOND.modifier = win;
+    SECOND.symbol_dsc = &super_icon;
+    THIRD.modifier = alt;
+    THIRD.symbol_dsc = &alternate_icon;
     return 0;
 }
 
