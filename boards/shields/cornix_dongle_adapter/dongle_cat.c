@@ -17,6 +17,7 @@
 #include <zmk/endpoints.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/battery_state_changed.h>
+#include <zmk/events/endpoint_changed.h>
 #include <zmk/events/hid_indicators_changed.h>
 #include <zmk/events/keycode_state_changed.h>
 #include <zmk/events/layer_state_changed.h>
@@ -25,6 +26,7 @@
 #include <zmk/keymap.h>
 
 #include "cat_scenes.h"
+#include "cornix_os.h"
 #include "modifier_symbols.h"
 
 /* The otherwise unused Compose light: the computer is a Mac. See tools/cornix-lang. */
@@ -42,6 +44,9 @@ struct cat_event {
 K_MSGQ_DEFINE(cat_events, sizeof(struct cat_event), 32, 1);
 
 static atomic_t cpu_temperature; /* of the computer on USB, 0 when not known */
+
+/* For a keymap without the Mac switch. */
+bool __weak cornix_os_is_mac(void) { return false; }
 
 #define BATTERY_LOW 20
 static uint8_t batteries[2]; /* percent, 0 when not known */
@@ -84,7 +89,7 @@ static void cat_work_cb(struct k_work *work) {
     /* Lights set before the screen was ready did not raise an event here. */
     const zmk_hid_indicators_t lights = zmk_hid_indicators_get_current_profile();
     cat_locks(lights);
-    modifier_symbols_set(lights & MAC);
+    modifier_symbols_set(lights & MAC || cornix_os_is_mac());
     cat_sleepy(battery_low());
     /* It would be the wrong computer's while typing over Bluetooth. */
     cat_temperature(zmk_endpoint_get_selected().transport == ZMK_TRANSPORT_USB
@@ -159,6 +164,7 @@ static int cat_listener(const zmk_event_t *eh) {
 }
 
 ZMK_LISTENER(dongle_cat, cat_listener);
+ZMK_SUBSCRIPTION(dongle_cat, zmk_endpoint_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_layer_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_keycode_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_position_state_changed);

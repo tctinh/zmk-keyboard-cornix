@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+
+description: |
+  Key press for shortcuts that differ between computers. On one marked as a Mac,
+  Ctrl becomes Cmd, and the Alt key becomes the Cmd key. A parameter of 0 marks or
+  unmarks the current computer. Remembered for USB and for each Bluetooth profile.
+
+compatible: "zmk,behavior-cornix-os-key"
+
+include: one_param.yaml

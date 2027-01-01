@@ -20,7 +20,7 @@
 #define NEXT_KEY K_SECONDS(5)  /* to go on with it */
 
 /* NUM and its copy for auto shift and mouse mode, as in cornix.keymap. */
-static const uint8_t layers[] = {1, 7};
+static const uint8_t layers[] = {1, 6};
 
 static bool on;
 static bool typed; /* there is a digit already */

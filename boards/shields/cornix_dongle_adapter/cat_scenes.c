@@ -140,7 +140,7 @@ static uint32_t tick;
 static struct {
     int x, y;
     uint8_t dir;
-    bool right, slow;
+    bool right;
     uint8_t attack; /* frames left of the leap */
     uint8_t hop;    /* frames left of the hop */
     uint8_t scroll; /* frames until the cat gets up again */
@@ -456,11 +456,6 @@ static void draw_hunt(void) {
         draw_lounge();
         return;
     }
-    if (hunt.slow) {
-        sprite(stalk, 90 + tick / 4 % 2, 42, false);
-        non_la(96 + tick / 4 % 2, 38, 9, 6, 0);
-        return;
-    }
     if (hunt.attack) {
         for (int i = 0; i < 8; i++) {
             const int x = hunt.x + 8 + rays[i][0], y = hunt.y + 4 + rays[i][1];
@@ -481,7 +476,7 @@ static void draw_hunt(void) {
 }
 
 static void step_hunt(void) {
-    const int step = hunt.slow ? 1 : 4;
+    const int step = 4;
     if (hunt.hop) {
         hunt.hop--;
     }
@@ -493,7 +488,7 @@ static void step_hunt(void) {
         return;
     }
     hunt.x += (!!(hunt.dir & RIGHT) - !!(hunt.dir & LEFT)) * step;
-    hunt.y += (!!(hunt.dir & DOWN) - !!(hunt.dir & UP)) * (hunt.slow ? 1 : 3);
+    hunt.y += (!!(hunt.dir & DOWN) - !!(hunt.dir & UP)) * 3;
     if (hunt.dir & (LEFT | RIGHT)) {
         hunt.right = hunt.dir & RIGHT;
     }
@@ -1016,17 +1011,15 @@ static bool create(void) {
 static enum scene scene_for(uint8_t layer) {
     switch (layer) {
     case 1:
-    case 7:
-    case 8:
+    case 6:
         return SCENE_NUM;
     case 2:
-    case 9:
+    case 7:
         return SCENE_FUNC;
     case 3:
-    case 10:
+    case 8:
         return SCENE_SYM;
     case 5:
-    case 6:
         return SCENE_MOUSE;
     default:
         return SCENE_NONE;
@@ -1035,7 +1028,6 @@ static enum scene scene_for(uint8_t layer) {
 
 void cat_layer(uint8_t layer) {
     const enum scene next = scene_for(layer);
-    hunt.slow = layer == 6;
     if (!create() || next == layer_scene) {
         return;
     }
@@ -1125,11 +1117,11 @@ void cat_position(uint8_t position, bool pressed) {
     case 15:
         hold(&hunt.dir, RIGHT, pressed);
         break;
-    case 16:
     case 17:
     case 18:
     case 19:
     case 20:
+    case 43:
         if (pressed && !hunt.attack) {
             hunt.attack = ATTACK_FRAMES;
         }
