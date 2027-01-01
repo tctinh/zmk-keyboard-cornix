@@ -1117,7 +1117,6 @@ void cat_position(uint8_t position, bool pressed) {
     case 15:
         hold(&hunt.dir, RIGHT, pressed);
         break;
-    case 17:
     case 18:
     case 19:
     case 20:
