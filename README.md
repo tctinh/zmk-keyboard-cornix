@@ -4,21 +4,11 @@ Your letters never move. Your thumbs choose the rest.
 
 This is ZMK firmware for the Cornix split keyboard, used with a USB and Bluetooth dongle that has a small screen. It's a fork of [hitsmaxft/zmk-keyboard-cornix](https://github.com/hitsmaxft/zmk-keyboard-cornix) with its own keymap, shortcuts for Mac, Windows and Linux, a cat for every layer, and status lights.
 
-[Layers](#five-layers-five-questions) · [By task](#what-do-you-want-to-do) · [Numbers](#tap-for-the-key-hold-for-its-symbol) · [Combos](#combos-press-two-neighbours-together) · [One-shot](#one-shot-press-let-go-then-the-key) · [Mouse](#left-hand-moves-right-hand-clicks) · [Mac, Windows, Linux](#same-key-right-shortcut-on-every-computer) · [Bluetooth](#three-bluetooth-computers-and-one-on-usb) · [Screen](#the-cat-tells-you-what-the-keyboard-is-doing) · [Lights](#the-lights-warn-you-about-hidden-states) · [Flashing](#put-new-firmware-on-it) · [Problems](#when-something-is-wrong) · [Building](#board-and-build-notes)
+[Layers](#the-layers) · [Cheatsheet](#cheatsheet) · [Design](#why-its-laid-out-this-way) · [Numbers](#tap-for-the-key-hold-for-its-symbol) · [Mouse](#left-hand-moves-right-hand-clicks) · [Mac, Windows, Linux](#same-key-right-shortcut-on-every-computer) · [Bluetooth](#three-bluetooth-computers-and-one-on-usb) · [Screen](#the-cat-tells-you-what-the-keyboard-is-doing) · [Lights](#the-lights-warn-you-about-hidden-states) · [Flashing](#put-new-firmware-on-it) · [Problems](#when-something-is-wrong) · [Building](#board-and-build-notes)
 
 ![Cornix with dongle](images/cornix_with_dongle.png)
 
-## Five layers, five questions
-
-| Layer | Question | How to get there |
-|---|---|---|
-| **BASE** | What am I writing? | Always on |
-| **NUM** | Which number or symbol? | Hold either `NUM` or right `Space`. Tap either `NUM` for number mode |
-| **FUNC** | What should happen? | Hold left `FUNC`. Double-tap it for one key only |
-| **SYS** | Where do I go? | Hold `FUNC` and left `NUM` together. Press both and let go for one key only |
-| **MOUSE** | What do I point at? | Hold right `MOUSE`, or press the right knob to keep it on |
-
-To get back to BASE, let go of the thumb key. While you hold NUM, FUNC or SYS, pressing the left knob also takes you back.
+## The layers
 
 In the pictures, lighter keys do the same as on BASE, or nothing if they're empty.
 
@@ -56,74 +46,94 @@ Tap a key for the big label, hold it for the small one.
 
 ![MOUSE layer](images/layers/mouse.svg)
 
-### Learn it in this order
+## Cheatsheet
 
-1. **Day 1:** tap a `NUM` key and type a number. Hold a number for its symbol.
-2. **Day 2:** `X`+`C` copies, `C`+`V` pastes.
-3. **Day 3:** the left knob changes tabs, `Tab`+`A` changes windows.
-4. **Day 4:** FUNC with the left hand: undo, cut, screenshot, close.
-5. **After a week:** SYS, one-shot keys and mouse mode.
+### Keys that do more than one thing
 
-## What do you want to do?
+| Key | Hold | Tap | Tap twice |
+|---|---|---|---|
+| FUNC | FUNC layer | – | FUNC for one key |
+| NUM, left or right | NUM layer | number mode | – |
+| Right Space | NUM layer | Space | – |
+| MOUSE | MOUSE layer | leaves mouse mode | mouse mode stays on |
+| Win | Win | app menu (Windows, KDE) | terminal (KDE) |
+| ↑ | right Shift | up | second press held: keeps going up |
+| Numbers and symbols on NUM | its Shift symbol | the plain key | – |
+| Letters, with auto shift on | the capital | the letter | – |
+| Tab, Shift, Ctrl on SYS | 1 second: Bluetooth 1, 2, 3 | Tab, Shift, Ctrl | – |
 
-### Write code
+### Knobs
 
-| To do this | Press |
+| Layer | Turn left knob | Press left knob | Turn right knob | Press right knob |
+|---|---|---|---|---|
+| BASE | change tab | next language | scroll | mouse mode |
+| NUM | change tab | back to BASE | scroll | mouse mode |
+| FUNC | undo, redo | back to BASE | volume | mute |
+| SYS | zoom | back to BASE | Mac, Windows, Linux | mouse mode |
+| MOUSE | change tab | next language | scroll | leave mouse mode |
+
+### Combos: press two keys together
+
+| Press | Does | Use it when |
+|---|---|---|
+| X + C | Copy | Anywhere except a terminal, where Ctrl+C stops the program |
+| C + V | Paste | Editors, browsers, chat |
+| V + B | New line (Shift+Enter) | Chat and AI prompts, without sending |
+| Esc + Q | Close tab | Browser and editor tabs |
+| Tab + A | Switch window | Keep A held and tap Tab to go further |
+| \\ + ↑ | ' | Writing don't and it's |
+| J + K | Left click | With a trackball, hands on the letters |
+| K + L | Right click | The same |
+| Both Spaces | Mouse mode on or off | Press them at almost the same moment |
+
+### One-shot: press together, let go, then the key
+
+They wait 2 seconds for the next key. You can also keep holding them. Use **left** NUM.
+
+| Press together | Then | Example |
+|---|---|---|
+| Two of Ctrl, Win, Alt, left Shift | any key | Ctrl+Shift, then T: reopen a closed tab |
+| NUM + one or two modifiers | a number or symbol | Win+NUM, then 3: Win+3. Hold the 3 for Win+Shift+3 |
+| FUNC + one or two modifiers | a FUNC key | Shift+FUNC, then H: select to the start of the line |
+| FUNC + NUM | one SYS key | FUNC+NUM, then F: open files |
+| FUNC + NUM + Shift | ← or → | Take the window to the next workspace (KDE) |
+| FUNC, twice | one FUNC key | FUNC FUNC, then T: F5 |
+
+### Everything it supports
+
+| Feature | How |
 |---|---|
-| [ ] - = ; | NUM + K L G H F |
-| ( ) { } \_ + : " | the same keys, held: O P, K L, G H F J |
-| One symbol, then letters | tap NUM, then the symbol |
-| Undo several steps | FUNC + turn the left knob |
-| Select to the line start | FUNC + Shift + H |
+| [Number mode](#tap-for-the-key-hold-for-its-symbol) | tap NUM. It turns itself off when the number is done |
+| [Auto shift](#tap-for-the-key-hold-for-its-symbol) | SYS + H. Hold a letter for its capital |
+| [Mouse mode](#left-hand-moves-right-hand-clicks) | right knob, or both Spaces |
+| [Shortcuts for Mac, Windows and Linux](#same-key-right-shortcut-on-every-computer) | found by itself on USB, or SYS + right knob |
+| [Three Bluetooth computers and USB](#three-bluetooth-computers-and-one-on-usb) | SYS, hold Tab, Shift, Ctrl or \\ |
+| [Apps, files and workspaces](#same-key-right-shortcut-on-every-computer) | SYS + left hand |
+| [Screenshots, lock, rename, task manager](#same-key-right-shortcut-on-every-computer) | FUNC + S, \\, L, N, M |
+| Music, volume, brightness | FUNC + arrows, FUNC + right knob, FUNC + comma and period |
+| [A cat for every layer](#the-cat-tells-you-what-the-keyboard-is-doing) | on the dongle |
+| [Language hat and CPU temperature](#the-cat-tells-you-what-the-keyboard-is-doing) | with the small helper program |
+| [Battery of both halves](#the-cat-tells-you-what-the-keyboard-is-doing) | top right of the screen |
+| [Warning lights](#the-lights-warn-you-about-hidden-states) | on both halves |
 
-### Chat and AI prompts
+## Why it's laid out this way
 
-| To do this | Press |
-|---|---|
-| New line, no sending | V+B |
-| Copy, paste | X+C, C+V |
-| Delete the last word | Ctrl + Backspace |
-| Vietnamese or English | press the left knob |
+| Layer | Question | How to get there |
+|---|---|---|
+| **BASE** | What am I writing? | Always on |
+| **NUM** | Which number or symbol? | Hold either `NUM` or right `Space`. Tap either `NUM` for number mode |
+| **FUNC** | What should happen? | Hold left `FUNC`. Double-tap it for one key only |
+| **SYS** | Where do I go? | Hold `FUNC` and left `NUM` together. Press both and let go for one key only |
+| **MOUSE** | What do I point at? | Hold right `MOUSE`, or press the right knob to keep it on |
 
-### Terminal
-
-| To do this | Press |
-|---|---|
-| Open one (KDE) | double-tap Win |
-| Copy, paste | FUNC + C, FUNC + V |
-| Stop a program | Ctrl + C |
-| Start, end of the line | FUNC + H, FUNC + G |
-
-### Browser and windows
-
-| To do this | Press |
-|---|---|
-| Change tab | turn the left knob |
-| Close a tab | Esc+Q |
-| Reopen it | Ctrl+Shift, then T |
-| Switch window | Tab+A, keep A held, tap Tab |
-| Zoom | SYS + turn the left knob |
-| Scroll | turn the right knob |
-
-### Files and system
-
-| To do this | Press |
-|---|---|
-| Open files | SYS + F |
-| Rename | FUNC + N |
-| Screenshot of an area | FUNC + S |
-| Close the window | FUNC + F |
-| Lock | FUNC + L |
-| Task manager | FUNC + M |
-
-### Music and screen
-
-| To do this | Press |
-|---|---|
-| Volume, mute | FUNC + turn or press the right knob |
-| Play or pause | FUNC + ↑ |
-| Previous, next, stop | FUNC + ← → ↓ |
-| Brightness | FUNC + , and . |
+- **Letters never move.** Left Space is always Space, and holding a letter does nothing special unless you turn on auto shift.
+- **One layer, one question.** If you know what you want, you know which thumb to press.
+- **Layers only add what BASE is missing.** Modifiers stay where they are on every layer. A combo is a second, faster way to do something.
+- **Left hand does, right hand moves.** Undo, cut, close and open are on the left. Home, pages, lock and music are on the right.
+- **The keycaps are right.** Symbols sit where the Cornix prints them: ; on F, - on G, = on H.
+- **A key is an idea, not a shortcut.** "Lock" is one key, and the dongle knows how each system does it, with its default settings.
+- **Modes are easy to see and easy to leave.** Number mode ends itself, mouse mode has its own cat and a green light, and auto shift puts a frame around the Shift symbol.
+- **Dangerous keys are slow.** Bluetooth and flashing need a full second.
 
 ## Tap for the key, hold for its symbol
 
@@ -152,37 +162,6 @@ After a digit, `. , / * + - =` and Backspace keep it on, so you can type `12.5*3
 - Left `Space` is only ever Space. Right `Space` is Space when tapped and NUM when held.
 - Fast typing always counts as tapping, so symbols don't slip in.
 - `\`+`↑` gives a quick `'` without leaving BASE.
-
-## Combos: press two neighbours together
-
-For things you do all day without leaving the letters. Most of them ignore fast typing, so normal words don't trigger them.
-
-| Press | Does | Use it when |
-|---|---|---|
-| X + C | Copy | Anywhere except a terminal, where Ctrl+C stops the program |
-| C + V | Paste | Editors, browsers, chat |
-| V + B | New line (Shift+Enter) | Chat and AI prompts, without sending |
-| Esc + Q | Close tab | Browser and editor tabs |
-| Tab + A | Switch window | Keep A held and tap Tab to go further |
-| \\ + ↑ | ' | Writing don't and it's |
-| J + K | Left click | With a trackball, hands on the letters |
-| K + L | Right click | The same |
-| Both Spaces | Mouse mode on or off | Press them at almost the same moment |
-
-## One-shot: press, let go, then the key
-
-For shortcuts that need three or four fingers. Press the keys together, let go, and they wait 2 seconds for the next key. You can also keep holding them.
-
-| Press together | Then | Example |
-|---|---|---|
-| Two of Ctrl, Win, Alt, left Shift | any key | Ctrl+Shift, then T: reopen a closed tab |
-| NUM + one or two modifiers | a number or symbol | Win+NUM, then 3: Win+3. Hold the 3 for Win+Shift+3 |
-| FUNC + one or two modifiers | a FUNC key | Shift+FUNC, then H: select to the start of the line |
-| FUNC + NUM | one SYS key | FUNC+NUM, then F: open files |
-| FUNC + NUM + Shift | ← or → | Take the window to the next workspace (KDE) |
-| FUNC, twice | one FUNC key | FUNC FUNC, then T: F5 |
-
-Use **left** NUM for these. Shift+NUM has no one-shot, because holding a number already gives its Shift version.
 
 ## Left hand moves, right hand clicks
 
