@@ -632,7 +632,7 @@
             display-name = "FUNC";
             bindings = <
                 &trans           &kp F1           &kp F2           &kp F3           &kp F4           &kp F5           &kp F6           &kp F7           &kp F8           &kp F9           &kp F10          &kp F11
-                &trans           &os_kp LC(A)     &os_kp LG(LS(S)) &kp DEL          &none            &kp PSCRN        &kp HOME         &kp PG_DN        &kp PG_UP        &os_kp LG(L)     &kp END          &kp F12
+                &trans           &os_kp LC(A)     &os_kp LG(LS(S)) &kp DEL          &none            &kp END          &kp HOME         &kp PG_DN        &kp PG_UP        &os_kp LG(L)     &kp PSCRN        &kp F12
                 &trans           &os_kp LC(Z)     &os_kp LA(F4)    &os_kp LC(LS(C)) &os_kp LC(LS(V)) &kp LS(RET)      &to 0            &kp C_MUTE       &kp F2           &task_manager    &kp C_BRI_DN     &kp C_BRI_UP     &kp C_PP         &kp INS
                 &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp C_PREV       &kp C_STOP       &kp C_NEXT
             >;
@@ -693,7 +693,7 @@
             display-name = "FUNC";
             bindings = <
                 &trans             &kp F1             &kp F2             &kp F3             &kp F4             &kp F5             &kp F6             &kp F7             &kp F8             &kp F9             &kp F10            &kp F11
-                &trans             &os_kp LC(A)       &os_kp LG(LS(S))   &kp DEL            &none              &kp PSCRN          &kp HOME           &kp PG_DN          &kp PG_UP          &os_kp LG(L)       &kp END            &kp F12
+                &trans             &os_kp LC(A)       &os_kp LG(LS(S))   &kp DEL            &none              &kp END            &kp HOME           &kp PG_DN          &kp PG_UP          &os_kp LG(L)       &kp PSCRN          &kp F12
                 &trans             &os_kp LC(Z)       &os_kp LA(F4)      &os_kp LC(LS(C))   &os_kp LC(LS(V))   &kp LS(RET)        &to 0              &kp C_MUTE         &kp F2             &task_manager      &kp C_BRI_DN       &kp C_BRI_UP       &kp C_PP           &kp INS
                 &trans             &trans             &trans             &trans             &num_bspc 6 BSPC   &trans             &num_space 6 SPACE &num_mode 6 6      &trans             &kp C_PREV         &kp C_STOP         &kp C_NEXT
             >;
