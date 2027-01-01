@@ -275,14 +275,31 @@ static void step_stars(int dx, int dy) {
     }
 }
 
-/* Stars left of column right, some of them twinkling. */
-static void draw_stars(int right) {
-    static const uint8_t stars[10][2] = {{5, 3},   {19, 17}, {33, 8},  {46, 22}, {58, 1},
-                                         {71, 14}, {84, 25}, {97, 6},  {110, 19}, {122, 11}};
+/* Whether the bongo cat or its desk is at this spot, or right next to it. */
+static bool behind_bongo(int x, int y) {
+    static uint8_t top[50]; /* first drawn row of each column */
+    const lv_image_dsc_t *img = &bongo_cat_none;
+    const int stride = (img->header.w + 7) / 8;
+    if (!top[0]) {
+        for (int i = 0; i < 50; i++) {
+            while (top[i] < img->header.h - 1 &&
+                   !(img->data[8 + top[i] * stride + i / 8] >> (7 - i % 8) & 1)) {
+                top[i]++;
+            }
+        }
+    }
+    return x >= CAT_X && x < CAT_X + 50 && y + 2 >= CAT_Y + top[x - CAT_X];
+}
+
+/* Stars all over the strip, some of them twinkling, behind the bongo cat if it is there. */
+static void draw_stars(bool with_bongo) {
+    static const uint8_t stars[][2] = {{5, 3},   {13, 20}, {21, 11}, {30, 1},  {38, 16}, {46, 23},
+                                       {53, 6},  {61, 14}, {70, 2},  {78, 19}, {86, 8},  {93, 0},
+                                       {101, 5}, {109, 21}, {116, 2}, {123, 10}};
     const int edge = left_edge();
-    for (int i = 0; i < 10; i++) {
+    for (size_t i = 0; i < sizeof(stars) / sizeof(stars[0]); i++) {
         const int x = (stars[i][0] + sky.x) % 128, y = STRIP_Y + (stars[i][1] + sky.y) % 27;
-        if (x > right || (edge > 3 && x < edge && y > 33)) {
+        if ((with_bongo && behind_bongo(x, y)) || (edge > 3 && x < edge && y > 33)) {
             continue;
         }
         dot(x, y, true);
@@ -292,7 +309,7 @@ static void draw_stars(int right) {
         for (int k = 1; k < 3 && !sky.dx && sky.dy; k++) {
             dot(x, y + sky.dy * k, true);
         }
-        if (!sky.dx && !sky.dy && (tick / 8 + i * 3) % 10 == 0 && y > STRIP_Y && y < 45) {
+        if (!sky.dx && !sky.dy && (tick / 8 + i * 5) % 8 == 0 && y > STRIP_Y && y < 45) {
             dot(x - 1, y, true);
             dot(x + 1, y, true);
             dot(x, y - 1, true);
@@ -321,7 +338,7 @@ static void draw_roll(void) {
     const int dir = hunt.scroll_up ? -1 : 1;
     const int cx = hunt.roll - 11, cy = 34, deg = hunt.angle;
 
-    draw_stars(127);
+    draw_stars(false);
     for (int i = 0; i < 24; i++) { /* the curled-up body */
         edge_between(cx, cy, i * 15, 10, i * 15 + 15, 10);
     }
@@ -353,7 +370,7 @@ static void draw_hunt(void) {
     const int leap = ATTACK_FRAMES - hunt.attack;
 
     if (hunt.attack && leap < LEAP_FRAMES) {
-        draw_stars(127);
+        draw_stars(false);
         sprite(pounce, 90 + (hunt.x - 96) * leap / (LEAP_FRAMES - 1), 33 - arc[leap], false);
         non_la(96 + (hunt.x - 96) * leap / (LEAP_FRAMES - 1), 29 - arc[leap], 9, 6, 0);
         return;
@@ -362,7 +379,7 @@ static void draw_hunt(void) {
         draw_roll();
         return;
     }
-    draw_stars(127);
+    draw_stars(false);
     sprite(hunt.dir && tick % 2 ? mouse_b : mouse_a, hunt.x, hunt.y, hunt.right);
     if (hunt.slow) {
         sprite(stalk, 90 + tick / 4 % 2, 42, false);
@@ -426,7 +443,7 @@ static void draw_spell(void) {
     const int n = strlen(spell.text);
     int tx, ty;
 
-    draw_stars(CAT_X - 2);
+    draw_stars(true);
     draw_wizard(n && spell.age < 3, &tx, &ty);
     if (!n) {
         return;
@@ -461,7 +478,7 @@ static void draw_charge(void) {
     } names[] = {{CTRL, "CTL"}, {SHIFT, "SFT"}, {ALT, "ALT"}, {GUI, "WIN"}};
     int tx, ty, n = 0;
 
-    draw_stars(CAT_X - 2);
+    draw_stars(true);
     draw_wizard(true, &tx, &ty);
     for (int i = 0; i < 4; i++) {
         if (!(mods & names[i].mask)) {
@@ -477,7 +494,7 @@ static void draw_charge(void) {
 
 /* Backspace: paws bat letters off the desk. */
 static void draw_swat(void) {
-    draw_stars(CAT_X - 2);
+    draw_stars(true);
     bongo_picture((act.age / 2 + act.paw) % 2 ? &bongo_cat_left2 : &bongo_cat_right2);
     bongo_hat(0);
     for (int i = 0; i < 3; i++) {
@@ -496,7 +513,7 @@ static void draw_swat(void) {
 /* Enter: both paws slam the desk. */
 static void draw_slam(void) {
     const int x = LV_MAX(52, left_edge()), drop = act.age < 1 ? 2 : 0;
-    draw_stars(CAT_X - 2);
+    draw_stars(true);
     bongo_picture(act.age < 1 ? &bongo_cat_none : &bongo_cat_both2);
     bongo_hat(act.age < 1 ? -1 : 0);
     line(x + 1, 38 - drop, x + 11, 38 - drop);
@@ -535,7 +552,7 @@ static void shifted_cat(int dy) {
 static void draw_hop(void) {
     static const int8_t height[] = {-1, -2, -1};
     const int dy = height[LV_MIN(act.age, sizeof(height) - 1)];
-    draw_stars(CAT_X - 2);
+    draw_stars(true);
     shifted_cat(dy);
     line(CAT_X + 11, CAT_Y + 14 + dy, CAT_X + 41, CAT_Y + 19 + dy); /* belly */
 }
@@ -543,7 +560,7 @@ static void draw_hop(void) {
 /* Esc: the cat drops behind the desk and peeks out again. */
 static void draw_duck(void) {
     static const int8_t depth[] = {4, 9, 16, 16, 9, 9, 4, 4, 4, 2};
-    draw_stars(CAT_X - 2);
+    draw_stars(true);
     shifted_cat(depth[LV_MIN(act.age, sizeof(depth) - 1)]);
     if (act.age > 1 && act.age < 6) {
         text("!", 98, 20, 1);
@@ -557,7 +574,7 @@ static void draw_measure(void) {
     const int from = 74, full = reach[act.back ? last - step : step];
     const int end = LV_MAX(from - full, left_edge());
 
-    draw_stars(CAT_X - 2);
+    draw_stars(true);
     bongo_picture(step % 4 < 2 ? &bongo_cat_left2 : &bongo_cat_both1);
     bongo_hat(0);
     box(from, 31, from + 11, 42, false); /* the case */
@@ -610,6 +627,12 @@ static void draw_calc(void) {
     const int bottom = low ? 35 : 45;
     const int n = strlen(calc.text);
 
+    draw_stars(true);
+    for (int y = 19; y <= bottom; y++) { /* nothing shines through the calculator */
+        for (int x = 4; x <= 75; x++) {
+            dot(x, y, false);
+        }
+    }
     line(5, 19, 74, 19);
     line(5, bottom, 74, bottom);
     line(4, 20, 4, bottom - 1);
@@ -634,7 +657,7 @@ static void draw_calc(void) {
 }
 
 static void draw_fly(void) {
-    draw_stars(127);
+    draw_stars(false);
     sprite(fly.dir || tick % 2 ? (tick % 2 ? flame_a : flame_b) : flame_b,
            fly.left ? fly.x + 24 : fly.x - 4, fly.y + 9, fly.left);
     sprite(rocket, fly.x, fly.y, fly.left);
@@ -684,12 +707,12 @@ static void render(void) {
         draw_act();
         break;
     case SCENE_LEAVE:
-        draw_stars(CAT_X - 2);
+        draw_stars(true);
         bongo_picture(&bongo_cat_both1);
         bongo_hat(0);
         break;
     case SCENE_NONE:
-        draw_stars(CAT_X - 2);
+        draw_stars(true);
         bongo_hat(0); /* on top of the animated bongo cat */
         lv_obj_invalidate(strip);
         return;
@@ -831,7 +854,7 @@ static enum scene scene_for(uint8_t layer) {
 void cat_layer(uint8_t layer) {
     const enum scene next = scene_for(layer);
     hunt.slow = layer == 6;
-    if (next == layer_scene || !create()) {
+    if (!create() || next == layer_scene) {
         return;
     }
     layer_scene = next;
