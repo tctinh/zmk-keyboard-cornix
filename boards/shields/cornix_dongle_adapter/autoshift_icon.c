@@ -23,7 +23,9 @@ struct modifier_symbol {
 };
 extern struct modifier_symbol ms_shift;
 extern struct modifier_symbol ms_alt;
+extern struct modifier_symbol ms_win;
 LV_IMG_DECLARE(opt_icon);
+LV_IMG_DECLARE(cmd_icon);
 
 static lv_obj_t *box;
 static lv_point_precise_t corners[5];
@@ -63,11 +65,12 @@ ZMK_DISPLAY_WIDGET_LISTENER(autoshift_icon, struct autoshift_state, autoshift_up
                             autoshift_get_state)
 ZMK_SUBSCRIPTION(autoshift_icon, zmk_layer_state_changed);
 
-/* Show Alt as the option key symbol instead of the word. Runs before the screen
- * is built. */
-static int alt_symbol_init(void) {
+/* Show Alt and Super as thin symbols that match Ctrl and Shift, instead of the word
+ * and the Windows logo. Runs before the screen is built. */
+static int modifier_symbols_init(void) {
     ms_alt.symbol_dsc = &opt_icon;
+    ms_win.symbol_dsc = &cmd_icon;
     return 0;
 }
 
-SYS_INIT(alt_symbol_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
+SYS_INIT(modifier_symbols_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);

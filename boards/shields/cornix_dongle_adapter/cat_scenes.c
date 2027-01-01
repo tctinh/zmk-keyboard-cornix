@@ -409,7 +409,14 @@ static void draw_hunt(void) {
             line(x, y, x + rays[i][0] / 3, y + rays[i][1] / 3);
         }
     }
-    const int up = hunt.hop == 2 ? 2 : hunt.hop ? 1 : 0;
+    const int up = hunt.hop == 4 ? 2 : hunt.hop == 5 || hunt.hop == 3 ? 1 : 0;
+    if (hunt.hop == 1 || hunt.hop == 2) { /* dust from the landing */
+        const int d = (2 - hunt.hop) * 2;
+        box(93 - d, 44 - d, 94 - d, 45 - d, true);
+        dot(90 - d, 46 - d, true);
+        box(121 + d, 44 - d, 122 + d, 45 - d, true);
+        dot(125 + d, 46 - d, true);
+    }
     sprite(tick / 5 % 2 ? tail_a : tail_b, 110, 42 - up, false);
     sprite(sit, 97, 35 - up, false);
     non_la(103, 30 - up, 10, 7, 0);
@@ -520,6 +527,25 @@ static void draw_swat(void) {
     }
 }
 
+/* Both paws hit the desk: sparks fly off at once, then dust drifts away. */
+static void draw_slam(int age) {
+    bongo_picture(age < 2 ? &bongo_cat_both2 : &bongo_cat_both1);
+    bongo_hat(0);
+    if (age == 0) {
+        line(85, 39, 82, 36);
+        line(83, 42, 78, 41);
+        line(122, 44, 125, 41);
+        line(123, 48, 127, 48);
+    } else if (age < 3) {
+        const int d = age * 3;
+        box(83 - d, 40 - d, 85 - d, 42 - d, false);
+        box(78 - d, 41 - age, 79 - d, 42 - age, true);
+        dot(86 - age, 35 - d, true);
+        box(121 + age, 44 - d, 123 + age, 46 - d, false);
+        dot(126, 47 - d, true);
+    }
+}
+
 /* Enter: both paws slam the desk and send off a paper plane. */
 static void draw_send(void) {
     static const int8_t path[][2] = {{66, 37}, {57, 33}, {47, 28}, {36, 24},
@@ -527,19 +553,18 @@ static void draw_send(void) {
     const int last = sizeof(path) / sizeof(path[0]) - 1, now = LV_MIN(act.age, last);
 
     draw_stars(true);
-    bongo_picture(act.age < 3 ? &bongo_cat_both2 : &bongo_cat_none);
-    bongo_hat(0);
+    if (act.age < 3) {
+        draw_slam(act.age);
+    } else {
+        bongo_picture(&bongo_cat_none);
+        bongo_hat(0);
+    }
     for (int i = LV_MAX(now - 4, 0); i < now; i++) { /* trail */
         for (int k = 0; k < 2; k++) {
             dot(path[i][0] + 15 + k * 5, path[i][1] + 6 + k * (i < 3 ? 2 : 1), true);
         }
     }
     sprite(plane, path[now][0], path[now][1], false);
-    if (act.age < 3) {
-        const int d = 2 + act.age * 2;
-        line(112 + d, 30 - d, 115 + d, 27 - d);
-        line(92 - d, 32 - d, 89 - d, 29 - d);
-    }
 }
 
 /* The cat moved down behind the desk, or up off it. */
@@ -560,11 +585,14 @@ static void shifted_cat(int dy) {
     bongo_hat(LV_MIN(dy, 8)); /* the hat never goes below the desk */
 }
 
-/* Space: a small hop on the spot. */
+/* Space: a small hop on the spot, landing with both paws on the desk. */
 static void draw_hop(void) {
-    static const int8_t height[] = {-1, -2, -1};
-    const int dy = height[LV_MIN(act.age, sizeof(height) - 1)];
+    const int dy = act.age ? -2 : -1;
     draw_stars(true);
+    if (act.age > 1) {
+        draw_slam(act.age - 2);
+        return;
+    }
     shifted_cat(dy);
     line(CAT_X + 11, CAT_Y + 14 + dy, CAT_X + 41, CAT_Y + 19 + dy); /* belly */
 }
@@ -1113,7 +1141,7 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
     }
     mods_used = true;
     if (usage >= 0x28 && usage <= 0x2c) { /* Enter, Esc, Backspace, Tab, Space */
-        static const uint8_t frames[] = {7, 9, 6, 7, 2};
+        static const uint8_t frames[] = {7, 9, 6, 7, 4};
         act.usage = usage;
         act.age = 0;
         act.back = with & SHIFT;
@@ -1129,7 +1157,7 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
     /* Plain typing: straight back to the bongo cat, with the stars picking up speed. */
     sky.rush = 4;
     if (scene == SCENE_ACT) {
-        if (act.usage != 0x2c) { /* a hop is short enough to finish */
+        if (act.usage != 0x2c || act.age > 2) { /* let a hop land first */
             show(SCENE_NONE);
         }
         return;
@@ -1181,7 +1209,7 @@ void cat_key(uint8_t usage, uint8_t with, bool pressed) {
         break;
     case SCENE_MOUSE:
         if (pressed && usage == 0x2c) {
-            hunt.hop = 3;
+            hunt.hop = 5;
         } else if (pressed && (usage == 0x4b || usage == 0x4e)) {
             cat_scroll(usage == 0x4b);
         }
