@@ -312,6 +312,15 @@
             bindings = <&mkp MB2>;
         }; // K + L -> right click
 
+        // A short time, so that it hardly holds back a Space.
+        combo_mouse_mode {
+            timeout-ms = <30>;
+            require-prior-idle-ms = <150>;
+            layers = <0 1 2 3 4 5 6 7 8>;
+            key-positions = <43 44>;
+            bindings = <&tog 5>;
+        }; // both Spaces -> MOUSE on or off
+
         // One-shot modifiers: press two together, they apply to the next key.
         combo_once_ctrl_win {
             timeout-ms = <80>;
