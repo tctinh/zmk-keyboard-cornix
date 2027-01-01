@@ -257,7 +257,7 @@ To add a new computer:
 | ![Bongo cat](images/cats/base.png)<br>**BASE:** the bongo cat types along with you | ![Cat with a calculator](images/cats/num.png)<br>**NUM:** the calculator shows your sum. A lone symbol becomes a spell |
 | ![Wizard cat casting LOCK](images/cats/func.png)<br>**FUNC:** the wizard casts each command by name. Combos on BASE do this too | ![Cat at a control desk](images/cats/sys.png)<br>**SYS:** the control desk shows the system, or the command you just sent |
 | ![Cat hunting](images/cats/mouse.png)<br>**MOUSE:** the cat hunts the mouse you are moving | ![Cat in a rocket](images/cats/rocket.png)<br>**Moving the cursor:** the rocket flies for arrows, Home, End, PgUp and PgDn |
-| ![Cat with paper planes](images/cats/enter.png)<br>**Enter:** one paper plane for each press | ![Cat with a hat](images/cats/viet.png)<br>**Vietnamese:** every cat wears a nón lá |
+| ![Cat with paper planes](images/cats/enter.png)<br>**Enter:** one paper plane for each press | ![Letters flying away](images/cats/many.png)<br>**Backspace:** deleted letters fly away, one for each press |
 
 - **Top left:** USB or Bluetooth, and which computer.
 - **Thermometer:** the computer's CPU temperature. Linux on USB only, with the helper.
@@ -265,9 +265,23 @@ To add a new computer:
 - **Bottom left:** Ctrl, Win, Alt and Shift, drawn the way your system writes them. A frame around Shift means auto shift is on.
 - With a one-shot layer, its cat stays until you press a key or 2 seconds pass.
 
-### The small helper program
+### With the small helper program: language and temperature
 
-Run [`tools/cornix-lang/linux/install.sh`](tools/cornix-lang/linux/install.sh) or [`tools/cornix-lang/mac/install.sh`](tools/cornix-lang/mac/install.sh) on each computer. It gives the hat and the language light, plus the temperature on Linux. It reads the name of the input method, never what you type. There's no Windows version, and EVKey on a Mac isn't detected.
+| | |
+|---|---|
+| ![Cat without a hat](images/cats/us.png)<br>**English:** no hat, and a blue flash on the keyboard | ![Cat with a nón lá](images/cats/viet.png)<br>**Vietnamese:** the cat puts on a nón lá, and the keyboard flashes red |
+| ![Calculator cat with a nón lá](images/cats/viet_num.png)<br>**On every layer:** the calculator cat keeps its hat on | ![Rocket cat with a nón lá](images/cats/viet_rocket.png)<br>**In the rocket too:** so you see the language before you type |
+| ![Thermometer at 34 degrees](images/cats/cool.png)<br>**Cool computer:** 34 °C, with little in the thermometer | ![Thermometer at 100 degrees](images/cats/hot.png)<br>**Hot computer:** 100 °C, with the thermometer full |
+
+Install it on each computer. Each one's language is remembered separately.
+
+| System | Install | Language it sees | Temperature |
+|---|---|---|---|
+| Linux | [`tools/cornix-lang/linux/install.sh`](tools/cornix-lang/linux/install.sh) | fcitx5, ibus, GNOME and KDE layouts | Yes, over USB |
+| Mac | [`tools/cornix-lang/mac/install.sh`](tools/cornix-lang/mac/install.sh) | Apple's Vietnamese input, OpenKey. Not EVKey | No |
+| Windows | There isn't one | | |
+
+It reads the name of the input method, never what you type. `cornix-lang --status` shows what it sees, and `cornix-lang --set vi` or `--set us` tries the hat by hand. `uninstall.sh` in the same folder removes it.
 
 ## The lights warn you about hidden states
 
