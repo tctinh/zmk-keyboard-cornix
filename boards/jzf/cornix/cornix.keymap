@@ -266,7 +266,7 @@
         // Combos work on every layer, except where two keys are pressed together
         // for another reason: S + D moves diagonally on MOUSE and types [] on SYM,
         // D + F moves and clicks on MOUSE,
-        // X + C and V + B type [] and {} on NUM, J + K and K + L type +- and -= on SYM,
+        // the bottom row and Shift type symbols on NUM, J + K and K + L type +- and -= on SYM,
         // A, S, D and F are Win, Alt, Ctrl and Shift on FUNC.
         // require-prior-idle-ms keeps combos from holding letters back in fast typing.
         combo_ctrl_tab {
@@ -296,7 +296,7 @@
         combo_vial_8 {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
-            layers = <0 1 2 3 4 5 6 7 8 9 10>;
+            layers = <0 2 3 4 5 6 9 10>;
             key-positions = <25 26>;
             bindings = <&vial_undo>;
         }; // KC_Z + KC_X -> M2
@@ -476,14 +476,14 @@
 
         combo_caps_word_up {
             timeout-ms = <50>;
-            layers = <0 1 2 3 4 5 6 7 8 9 10>;
+            layers = <0 2 3 4 5 6 9 10>;
             key-positions = <24 36>;
             bindings = <&caps_word>;
         }; // both Shifts -> Caps Word
 
         combo_caps_word_slash {
             timeout-ms = <50>;
-            layers = <0 1 2 3 4 5 6 7 8 9 10>;
+            layers = <0 2 3 4 5 6 9 10>;
             key-positions = <24 37>;
             bindings = <&caps_word>;
         }; // both Shifts -> Caps Word
@@ -525,12 +525,14 @@
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
 
+        // Numbers, and their Shift versions right below. On the bottom row the Shift
+        // version is right beside: \ | [ ] { } on the left, ' " = + - _ on the right.
         number_layer {
             display-name = "NUM";
             bindings = <
                 &kp GRAVE     &kp N1        &kp N2        &kp N3        &kp N4        &kp N5        &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
                 &trans        &kp LS(N1)    &kp LS(N2)    &kp LS(N3)    &kp LS(N4)    &kp LS(N5)    &kp LS(N6)    &kp LS(N7)    &kp LS(N8)    &kp LS(N9)    &kp LS(N0)    &kp SQT
-                &trans        &none         &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp LS(MINUS) &kp LS(EQUAL) &kp MINUS     &kp EQUAL     &kp DQT       &kp BSLH
+                &trans        &kp BSLH      &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp SQT       &kp DQT       &kp EQUAL     &kp LS(EQUAL) &kp MINUS     &kp LS(MINUS)
                 &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &none         &none         &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
@@ -597,7 +599,7 @@
             bindings = <
                 &kp GRAVE     &kp N1        &kp N2        &kp N3        &kp N4        &kp N5        &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
                 &trans        &kp LS(N1)    &kp LS(N2)    &kp LS(N3)    &kp LS(N4)    &kp LS(N5)    &kp LS(N6)    &kp LS(N7)    &kp LS(N8)    &kp LS(N9)    &kp LS(N0)    &kp SQT
-                &trans        &none         &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp LS(MINUS) &kp LS(EQUAL) &kp MINUS     &kp EQUAL     &kp DQT       &kp BSLH
+                &trans        &kp BSLH      &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp SQT       &kp DQT       &kp EQUAL     &kp LS(EQUAL) &kp MINUS     &kp LS(MINUS)
                 &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &none         &none         &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
@@ -609,7 +611,7 @@
             bindings = <
                 &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
                 &trans               &kp LS(N1)           &kp LS(N2)           &kp LS(N3)           &kp LS(N4)           &kp LS(N5)           &kp LS(N6)           &kp LS(N7)           &kp LS(N8)           &kp LS(N9)           &kp LS(N0)           &ash LS(SQT) SQT
-                &trans               &none                &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)         &kp LS(RBKT)         &to 0                &mkp MB3             &kp LS(MINUS)        &kp LS(EQUAL)        &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &kp DQT              &ash LS(BSLH) BSLH
+                &trans               &ash LS(BSLH) BSLH   &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)         &kp LS(RBKT)         &to 0                &mkp MB3             &ash LS(SQT) SQT     &kp DQT              &ash LS(EQUAL) EQUAL &kp LS(EQUAL)        &ash LS(MINUS) MINUS &kp LS(MINUS)
                 &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &none                &none                &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
