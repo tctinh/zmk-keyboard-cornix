@@ -163,42 +163,6 @@ static struct {
     bool back, down, paw;
 } act;
 
-/* ---- language flag, beside the shift symbol ---- */
-
-#define FLAG_X 62
-#define FLAG_Y 50
-#define FLAG_W 15
-#define FLAG_H 11
-
-static const char *const flag_vi[] = {
-    "###############", "###############", "#######.#######", "#######.#######", "####.......####",
-    "#####.....#####", "######...######", "#####.....#####", "#####.###.#####", "###############",
-    "###############", NULL};
-static const char *const flag_us[] = {
-    "###############", "#.#.#.#.......#", "##.#.##########", "#.#.#.#.......#", "##.#.##########",
-    "#.#.#.#.......#", "###############", "#.............#", "###############", "#.............#",
-    "###############", NULL};
-
-static uint8_t flag_mask[FLAG_W * FLAG_H];
-static const lv_image_dsc_t flag_image = {
-    .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.cf = LV_COLOR_FORMAT_A8,
-    .header.w = FLAG_W,
-    .header.h = FLAG_H,
-    .header.stride = FLAG_W,
-    .data_size = sizeof(flag_mask),
-    .data = flag_mask,
-};
-static lv_obj_t *flag;
-
-static void draw_flag(void) {
-    const char *const *rows = viet ? flag_vi : flag_us;
-    for (int i = 0; i < FLAG_W * FLAG_H; i++) {
-        flag_mask[i] = rows[i / FLAG_W][i % FLAG_W] == '#' ? 0xff : 0;
-    }
-    lv_obj_invalidate(flag);
-}
-
 /* ---- drawing, in screen coordinates ---- */
 
 static void dot(int x, int y, bool on) {
@@ -348,8 +312,7 @@ static void star_dot(int x, int y, bool with_bongo) {
     if (x < 0 || x >= STRIP_W || y < 0 || y >= SCREEN_H || (with_bongo && behind_bongo(x, y)) ||
         (y < STRIP_Y && x >= 82) ||                     /* battery levels */
         (y >= STRIP_Y + STRIP_H && x >= CAT_X - 1) ||   /* layer name */
-        (edge > 3 && x < edge && y > 33 && y < 47) ||   /* lock lights */
-        (x >= FLAG_X - 1 && x < CAT_X && y >= FLAG_Y - 1)) {
+        (edge > 3 && x < edge && y > 33 && y < 47)) {   /* lock lights */
         return;
     }
     if (y >= STRIP_Y && y < STRIP_Y + STRIP_H && (y < 46 || x >= 62)) {
@@ -881,12 +844,6 @@ static bool create(void) {
     strip = lv_image_create(screen);
     lv_image_set_src(strip, &mask_image);
     lv_obj_set_pos(strip, 0, STRIP_Y);
-    flag = lv_image_create(screen);
-    lv_image_set_src(flag, &flag_image);
-    lv_obj_set_style_image_recolor(flag, lv_color_black(), 0);
-    lv_obj_set_style_image_recolor_opa(flag, LV_OPA_COVER, 0);
-    lv_obj_set_pos(flag, FLAG_X, FLAG_Y);
-    draw_flag();
     timer = lv_timer_create(on_frame, FRAME_MS, NULL);
     return true;
 }
@@ -934,7 +891,6 @@ void cat_locks(uint8_t indicators) {
         return;
     }
     viet = now;
-    draw_flag();
     if (scene == SCENE_NONE) {
         show(SCENE_LEAVE); /* a sparkle as the hat comes on or off */
     } else {
