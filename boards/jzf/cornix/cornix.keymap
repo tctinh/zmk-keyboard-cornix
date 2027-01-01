@@ -22,6 +22,7 @@
  * Note: CW volume down / CCW volume up on NUM is intentional.
  * Left knob: Press it for the next language. SYS + A is auto shift for letters.
  * Turning it: tabs on BASE and MOUSE, redo/undo on FUNC, zoom in/out on SYS.
+ * Right knob: scrolls, and mouse mode when pressed. On FUNC volume and mute.
  * 
  * Hold/tap tuning: Vial 250 ms tapping and 50 ms combos.
  * Chordal Hold/Flow Tap are approximated for right Shift mod-taps with
@@ -386,7 +387,7 @@
             bindings = <
                 &kp ESC            &kp Q              &kp W              &kp E              &kp R              &kp T              &kp Y              &kp U              &kp I              &kp O              &kp P              &kp BSPC
                 &kp TAB            &kp A              &kp S              &kp D              &kp F              &kp G              &kp H              &kp J              &kp K              &kp L              &kp BSLH           &kp RET
-                &kp LSHFT          &kp Z              &kp X              &kp C              &kp V              &kp B              &kp LC(SPACE)      &mkp MB3           &kp N              &kp M              &kp COMMA          &kp DOT            &mt RSHFT UP       &mt RSHFT FSLH
+                &kp LSHFT          &kp Z              &kp X              &kp C              &kp V              &kp B              &kp LC(SPACE)      &tog 5             &kp N              &kp M              &kp COMMA          &kp DOT            &mt RSHFT UP       &mt RSHFT FSLH
                 &kp LCTRL          &td_win            &td_alt            &td_func           &num_bspc 1 BSPC   &kp SPACE          &num_space 1 SPACE &num_mode 1 1      &td_mouse          &kp LEFT           &kp DOWN           &kp RIGHT
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
@@ -411,10 +412,10 @@
             bindings = <
                 &kp LS(GRAVE) &kp F1        &kp F2        &kp F3        &kp F4        &kp F5        &kp F6        &kp F7        &kp F8        &kp F9        &kp F10       &kp F11
                 &trans        &kp LGUI      &kp LALT      &kp LCTRL     &kp LSHFT     &kp C_BRI_UP  &kp LEFT      &kp DOWN      &kp UP        &kp RIGHT     &kp PSCRN     &kp F12
-                &trans        &kp C_PREV    &kp C_PP      &kp C_NEXT    &kp C_MUTE    &kp C_BRI_DN  &to 0         &mkp MB3      &kp HOME      &kp PG_DN     &kp PG_UP     &kp END       &none         &kp INS
-                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans
+                &trans        &none         &none         &none         &none         &kp C_BRI_DN  &to 0         &kp C_MUTE    &kp HOME      &kp PG_DN     &kp PG_UP     &kp END       &kp C_PP      &kp INS
+                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &kp C_PREV    &kp C_STOP    &kp C_NEXT
             >;
-            sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&vial_scroll_encoder>;
+            sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&inc_dec_kp C_VOL_DN C_VOL_UP>;
         };
 
         system_layer {
@@ -444,7 +445,7 @@
             bindings = <
                 &trans             &trans             &mmv MOVE_UP       &trans             &trans             &trans             &trans             &mkp MB4           &mkp MB5           &trans             &trans             &trans
                 &trans             &mmv MOVE_LEFT     &mmv MOVE_DOWN     &mmv MOVE_RIGHT    &trans             &mkp MB2           &mkp MB3           &mkp MB1           &mkp MB2           &trans             &trans             &trans
-                &trans             &trans             &trans             &trans             &trans             &trans             &trans             &trans             &kp PG_UP          &kp PG_DN          &msc MOVE_Y(20)    &msc MOVE_Y(-20)   &trans             &trans
+                &trans             &trans             &trans             &trans             &trans             &trans             &trans             &tog 5             &kp PG_UP          &kp PG_DN          &msc MOVE_Y(20)    &msc MOVE_Y(-20)   &trans             &trans
                 &trans             &trans             &trans             &td_func_over      &num_bspc 6 BSPC   &mkp MB1           &num_space 6 SPACE &num_mode 6 6      &tog 5             &trans             &trans             &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
@@ -468,10 +469,10 @@
             bindings = <
                 &kp LS(GRAVE) &kp F1        &kp F2        &kp F3        &kp F4        &kp F5        &kp F6        &kp F7        &kp F8        &kp F9        &kp F10       &kp F11
                 &trans        &kp LGUI      &kp LALT      &kp LCTRL     &kp LSHFT     &kp C_BRI_UP  &kp LEFT      &kp DOWN      &kp UP        &kp RIGHT     &kp PSCRN     &kp F12
-                &trans        &kp C_PREV    &kp C_PP      &kp C_NEXT    &kp C_MUTE    &kp C_BRI_DN  &to 0         &mkp MB3      &kp HOME      &kp PG_DN     &kp PG_UP     &kp END       &none         &kp INS
-                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans
+                &trans        &none         &none         &none         &none         &kp C_BRI_DN  &to 0         &kp C_MUTE    &kp HOME      &kp PG_DN     &kp PG_UP     &kp END       &kp C_PP      &kp INS
+                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &kp C_PREV    &kp C_STOP    &kp C_NEXT
             >;
-            sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&vial_scroll_encoder>;
+            sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&inc_dec_kp C_VOL_DN C_VOL_UP>;
         };
 
         // Copy of system_layer, used while AUTO or MOUSE is on. Keep both the same.
