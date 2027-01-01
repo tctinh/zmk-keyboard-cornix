@@ -133,6 +133,7 @@ static uint8_t held;           /* frames the modifiers have been held */
 static uint8_t linger;         /* frames until a visitor leaves BASE */
 static uint8_t puff;           /* frames left of the change-over sparkle */
 static uint8_t locks;
+static bool sleepy; /* a half needs charging */
 static bool viet; /* Vietnamese input is on */
 static uint32_t tick;
 
@@ -838,6 +839,18 @@ static void step_fly(void) {
     }
 }
 
+/* Zs drift up from the cat while a half needs charging. */
+static void draw_zs(void) {
+    static const char *const z[3][7] = {{"###", ".#.", "###"},
+                                        {"####", "..#.", ".#..", "####"},
+                                        {"######", "....##", "..##..", "##....", "######"}};
+    static const int8_t at[3][2] = {{91, 32}, {83, 26}, {72, 20}};
+    const int shown = tick / 8 % 5;
+    for (int i = 0; i < 3 && i < shown; i++) {
+        sprite(z[i], at[i][0], at[i][1], false);
+    }
+}
+
 static void render(void) {
     memset(mask, 0, sizeof(mask));
     switch (scene) {
@@ -867,6 +880,9 @@ static void render(void) {
     case SCENE_NONE:
         draw_stars(true);
         bongo_hat(0); /* on top of the animated bongo cat */
+        if (sleepy) {
+            draw_zs();
+        }
         draw_thrown(); /* still in the air after typing went on */
         lv_obj_invalidate(strip);
         return;
@@ -1030,6 +1046,13 @@ void cat_layer(uint8_t layer) {
     show(next == SCENE_NONE ? SCENE_LEAVE : next);
 }
 
+void cat_sleepy(bool now) {
+    if (now != sleepy && create()) {
+        sleepy = now;
+        render();
+    }
+}
+
 void cat_temperature(int celsius) {
     celsius = LV_CLAMP(0, celsius, 199);
     if (celsius && celsius < 10) {
@@ -1095,6 +1118,8 @@ void cat_position(uint8_t position, bool pressed) {
     case 15:
         hold(&hunt.dir, RIGHT, pressed);
         break;
+    case 16:
+    case 17:
     case 18:
     case 19:
     case 20:

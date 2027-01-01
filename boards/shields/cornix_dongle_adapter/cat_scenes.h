@@ -10,6 +10,8 @@ void cat_layer(uint8_t layer);
 void cat_locks(uint8_t indicators);
 /* CPU temperature in degrees Celsius, or 0 to hide the thermometer. */
 void cat_temperature(int celsius);
+/* A half needs charging. */
+void cat_sleepy(bool now);
 void cat_position(uint8_t position, bool pressed);
 void cat_click(void);
 void cat_scroll(bool up);

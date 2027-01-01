@@ -6,6 +6,10 @@ if(CONFIG_ZMK_DISPLAY)
   zephyr_library_sources(autoshift_icon.c cat_scenes.c dongle_cat.c linux_icons.c)
 endif()
 
+zephyr_library_named(cornix_number_mode)
+zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
+zephyr_library_sources(number_mode.c)
+
 if(CONFIG_ZMK_SPLIT_PERIPHERAL_HID_INDICATORS)
   zephyr_library_named(cornix_lang_sync)
   zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)

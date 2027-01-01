@@ -16,6 +16,7 @@
 #include <zmk/display.h>
 #include <zmk/endpoints.h>
 #include <zmk/event_manager.h>
+#include <zmk/events/battery_state_changed.h>
 #include <zmk/events/hid_indicators_changed.h>
 #include <zmk/events/keycode_state_changed.h>
 #include <zmk/events/layer_state_changed.h>
@@ -41,6 +42,18 @@ struct cat_event {
 K_MSGQ_DEFINE(cat_events, sizeof(struct cat_event), 32, 1);
 
 static atomic_t cpu_temperature; /* of the computer on USB, 0 when not known */
+
+#define BATTERY_LOW 20
+static uint8_t batteries[2]; /* percent, 0 when not known */
+
+static bool battery_low(void) {
+    for (int i = 0; i < ARRAY_SIZE(batteries); i++) {
+        if (batteries[i] && batteries[i] < BATTERY_LOW) {
+            return true;
+        }
+    }
+    return false;
+}
 
 static void cat_work_cb(struct k_work *work) {
     struct cat_event e;
@@ -72,6 +85,7 @@ static void cat_work_cb(struct k_work *work) {
     const zmk_hid_indicators_t lights = zmk_hid_indicators_get_current_profile();
     cat_locks(lights);
     modifier_symbols_set(lights & MAC);
+    cat_sleepy(battery_low());
     /* It would be the wrong computer's while typing over Bluetooth. */
     cat_temperature(zmk_endpoint_get_selected().transport == ZMK_TRANSPORT_USB
                         ? atomic_get(&cpu_temperature)
@@ -108,8 +122,19 @@ static int cat_listener(const zmk_event_t *eh) {
     const struct zmk_keycode_state_changed *key = as_zmk_keycode_state_changed(eh);
     const struct zmk_position_state_changed *pos = as_zmk_position_state_changed(eh);
     const struct zmk_hid_indicators_changed *ind = as_zmk_hid_indicators_changed(eh);
+    const struct zmk_peripheral_battery_state_changed *battery =
+        as_zmk_peripheral_battery_state_changed(eh);
     struct cat_event e = {0};
 
+    if (battery) { /* kept even while the screen is still starting */
+        if (battery->source < ARRAY_SIZE(batteries)) {
+            batteries[battery->source] = battery->state_of_charge;
+        }
+        if (zmk_display_is_initialized()) {
+            k_work_submit_to_queue(zmk_display_work_q(), &cat_work);
+        }
+        return ZMK_EV_EVENT_BUBBLE;
+    }
     if (!zmk_display_is_initialized()) {
         return ZMK_EV_EVENT_BUBBLE;
     }
@@ -138,6 +163,7 @@ ZMK_SUBSCRIPTION(dongle_cat, zmk_layer_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_keycode_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_position_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_hid_indicators_changed);
+ZMK_SUBSCRIPTION(dongle_cat, zmk_peripheral_battery_state_changed);
 
 /* ---- CPU temperature, over the USB serial port that ZMK Studio would use ---- */
 
