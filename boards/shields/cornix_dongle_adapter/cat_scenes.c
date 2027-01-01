@@ -281,7 +281,7 @@ static void step_stars(int dx, int dy) {
     sky.dy = dy;
     if (dx || dy) {
         sky.x = (sky.x + 128 - dx * 6) % 128;
-        sky.y = (sky.y + SCREEN_H - dy * (scene == SCENE_FUNC ? 3 : 1)) % SCREEN_H;
+        sky.y = (sky.y + SCREEN_H - dy * (scene == SCENE_FUNC ? 3 : 2)) % SCREEN_H;
     } else if (sky.rush || tick % 4 == 0) {
         sky.x = (sky.x + 127) % 128;
     }
@@ -350,24 +350,10 @@ static void draw_stars(bool with_bongo) {
 #define ATTACK_FRAMES 9
 #define LEAP_FRAMES 5
 
-/* Scrolling: the cat lies stretched out while arrows drift the way the page goes. */
+/* Scrolling: the cat lies stretched out, and the stars stream up or down. */
 static void draw_lounge(void) {
-    const int x = 88, y = 42, sway = tick / 5 % 4;
-    const int drift = tick / 2 % 8;
+    const int x = 89, y = 42, sway = tick / 5 % 4;
 
-    draw_stars(false);
-    for (int i = -1; i < 4; i++) {
-        const int at = 22 + i * 8 + (hunt.scroll_up ? 8 - drift : drift);
-        for (int k = 0; k < 5; k++) {
-            const int row = hunt.scroll_up ? at + k : at + 4 - k;
-            if (row >= 21 && row < 45) {
-                dot(70 - k, row, true);
-                dot(70 + k, row, true);
-                dot(70 - k, row + 1, true);
-                dot(70 + k, row + 1, true);
-            }
-        }
-    }
     sprite(stalk, x, y, false);
     /* A lazy tail. */
     line(x + 33, y + 6, x + 36, y + 3);
@@ -392,12 +378,15 @@ static void draw_hunt(void) {
         non_la(96 + (hunt.x - 96) * leap / (LEAP_FRAMES - 1), 29 - arc[leap], 9, 6, 0);
         return;
     }
-    if (hunt.scroll && !hunt.attack) {
+    draw_stars(false);
+    const bool lounging = hunt.scroll && !hunt.attack;
+    /* The cat needs more room lying down. */
+    sprite(hunt.dir && tick % 2 ? mouse_b : mouse_a, lounging ? LV_MIN(hunt.x, 65) : hunt.x,
+           hunt.y, hunt.right);
+    if (lounging) {
         draw_lounge();
         return;
     }
-    draw_stars(false);
-    sprite(hunt.dir && tick % 2 ? mouse_b : mouse_a, hunt.x, hunt.y, hunt.right);
     if (hunt.slow) {
         sprite(stalk, 90 + tick / 4 % 2, 42, false);
         non_la(96 + tick / 4 % 2, 38, 9, 6, 0);
