@@ -255,7 +255,7 @@ To add a new computer:
 | | |
 |---|---|
 | ![Bongo cat](images/cats/base.png)<br>**BASE:** the bongo cat types along with you | ![Cat with a calculator](images/cats/num.png)<br>**NUM:** the calculator shows your sum. A lone symbol becomes a spell |
-| ![Wizard cat casting LOCK](images/cats/func.png)<br>**FUNC:** the wizard casts each command by name. Combos on BASE do this too | ![Cat at a control desk](images/cats/sys.png)<br>**SYS:** the control desk shows the system, or the command you just sent |
+| ![Wizard cat casting LOCK](images/cats/func.png)<br>**FUNC:** the wizard, with its monocle, casts each command by name. Combos on BASE do this too | ![Cat at a control desk](images/cats/sys.png)<br>**SYS:** the bongo cat wears a headset. Its monitor shows the system, and it pulls the lever when you send a command |
 | ![Cat hunting](images/cats/mouse.png)<br>**MOUSE:** the cat hunts the mouse you are moving | ![Cat in a rocket](images/cats/rocket.png)<br>**Moving the cursor:** the rocket flies for arrows, Home, End, PgUp and PgDn |
 | ![Cat with paper planes](images/cats/enter.png)<br>**Enter:** one paper plane for each press | ![Letters flying away](images/cats/many.png)<br>**Backspace:** deleted letters fly away, one for each press |
 

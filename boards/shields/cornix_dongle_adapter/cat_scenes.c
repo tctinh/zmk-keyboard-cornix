@@ -94,9 +94,15 @@ static const char *const rocket[] = {
     "..#ooo#...................", "..####....................", NULL};
 static const char *const flame_a[] = {"....##", "..##o#", "##ooo#", "..##o#", "....##", NULL};
 static const char *const flame_b[] = {"......", "...###", ".##oo#", "...###", "......", NULL};
+/* For the bongo cat: ear cups, and the band that joins them. */
 static const char *const headset[] = {
-    "...####......", ".............", "..........##.", "..........###", "..........###",
-    "..........###", "..........##.", "..........#..", ".....#####...", NULL};
+    "ooo..................o###o.", "o##o................o#####o", "o##o................##ooo##",
+    "o##o................##o#o##", "o##o................##ooo##", "ooo.................o#####o",
+    ".....................o###o.", NULL};
+static const char *const band[] = {
+    ".#####.....", ".#########.", "......#####", ".........##", NULL};
+static const char *const monocle[] = {
+    "..###..", ".#ooo#.", "#oo##o#", "#o####o", "#oo##o#", ".#ooo#.", "..###..", NULL};
 static const char *const star_a[] = {"..#..", "..#..", "#####", "..#..", "..#..", NULL};
 
 static struct {
@@ -514,6 +520,10 @@ static void draw_wizard(bool cast, int *tx, int *ty) {
     *ty = cast ? 32 : 26;
     bongo_picture(&bongo_cat_right1);
     bongo_hat(0);
+    sprite(monocle, 103, 40, false);
+    dot(111, 45, true); /* its chain */
+    dot(113, 46, true);
+    dot(115, 45, true);
     line(90, 43, *tx + 1, *ty + 2);
     line(91, 43, cast ? 86 : 88, cast ? 39 : 37); /* thicker where it is held */
     sprite(star, *tx - 4, *ty - 4, false);
@@ -810,14 +820,14 @@ static void draw_calc(void) {
     sprite(glasses, CAT_X + 17, CAT_Y + 7, false);
 }
 
-/* SYS: the cat at the control desk, with the system or the last command on its screen. */
+/* SYS: the bongo cat at the control desk, with the system or the last command on its screen. */
 static void draw_desk(void) {
     const bool low = left_edge() > 3; /* a lock label needs the bottom left */
     const bool busy = spell.text[0] && spell.age < 8;
     const char *const s = spell.text[0] ? spell.text : os_name;
     const int bottom = low ? 35 : 42, n = strlen(s), k = n < 4 && !low ? 2 : 1;
 
-    draw_stars(false);
+    draw_stars(true);
     for (int y = 19; y <= bottom; y++) {
         for (int x = 3; x <= 66; x++) {
             dot(x, y, y == 19 || y == bottom || x == 3 || x == 66);
@@ -841,25 +851,34 @@ static void draw_desk(void) {
             line(5, y, 64, y);
         }
     }
-    /* The desk, with a paw on the big button and lights that take turns. */
-    for (int y = 41; y <= 50; y++) {
-        for (int x = 72; x <= 95; x++) {
-            dot(x, y, y == 41 || y == 50 || x == 72 || x == 95);
+    /* The control box, with lights that take turns and a lever in the cat's paw. */
+    const bool pull = busy && spell.age < 4;
+    bongo_picture(pull ? &bongo_cat_left2 : &bongo_cat_right1);
+    for (int y = 40; y <= 50; y++) {
+        for (int x = 68; x <= 84; x++) {
+            dot(x, y, y == 40 || y == 50 || x == 68 || x == 84);
         }
     }
-    for (int i = 0; i < 4; i++) {
-        const int x = 75 + i * 5;
-        box(x, 44, x + 2, 46, busy ? (spell.age + i) % 2 : tick / 6 % 4 == (uint32_t)i);
+    for (int i = 0; i < 3; i++) {
+        const int x = 70 + i * 5;
+        box(x, 44, x + 2, 46, busy ? (spell.age + i) % 2 : tick / 6 % 3 == (uint32_t)i);
     }
-    box(86, busy && spell.age < 3 ? 40 : 38, 91, 40, true);
-    sprite(tick / 5 % 2 ? tail_a : tail_b, 112, 41, false);
-    sprite(sit, 99, 34, false);
-    line(99, 44, 92, busy && spell.age < 3 ? 39 : 37); /* the arm */
-    line(99, 46, 92, busy && spell.age < 3 ? 41 : 39);
+    if (pull) {
+        line(85, 44, 89, 47);
+        box(88, 46, 90, 48, true);
+    } else {
+        line(82, 39, 87, 36);
+        line(82, 40, 88, 37);
+        box(87, 34, 90, 37, true);
+    }
+    sprite(headset, 92, 39, false);
+    line(114, 45, 111, 46); /* the microphone */
+    line(111, 46, 107, 46);
+    box(105, 45, 106, 46, true);
     if (!viet) {
-        sprite(headset, 100, 35, false);
+        sprite(band, 102, 33, false);
     }
-    non_la(105, 29, 10, 7, 0);
+    bongo_hat(0);
 }
 
 static void draw_fly(void) {
