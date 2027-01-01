@@ -41,9 +41,16 @@ Set-ItemProperty $key vLanguage 0 -Type DWord; Expect 'OpenKey off' 'OpenKey: no
 $window = [Fake]::Window('UniKey MainWnd')
 Expect 'UniKey, icon hidden' 'UniKey: its icon is hidden'
 if (Get-Process explorer -ErrorAction SilentlyContinue) {
-    foreach ($try in @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese'), @('Click to turn on Vietnamese mode', 'UniKey: not Vietnamese')) {
-        $icon = [Fake]::Icon($try[0]); 1..40 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
-        try { Expect "UniKey label '$($try[0])'" $try[1] } finally { $icon.Dispose() }
-    }
+    # Like UniKey: one icon, whose label changes.
+    $icon = [Fake]::Icon('Click to turn off Vietnamese mode')
+    try {
+        foreach ($try in @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese'),
+                         @('Click to turn on Vietnamese mode', 'UniKey: not Vietnamese'),
+                         @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese')) {
+            $icon.Text = $try[0]
+            1..40 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
+            Expect "UniKey label '$($try[0])'" $try[1]
+        }
+    } finally { $icon.Dispose() }
 } else { Write-Host 'SKIPPED: UniKey icon, there is no taskbar here' }
 [void][Fake]::DestroyWindow($window)

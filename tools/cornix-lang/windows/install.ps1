@@ -17,7 +17,9 @@ foreach ($build in @(@('exe', "$folder\cornix-lang.exe"), @('winexe', $hidden)))
         "$PSScriptRoot\cornix-lang.cs"
     if ($LASTEXITCODE) { throw 'The helper could not be built.' }
 }
-Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'cornix-lang' "`"$hidden`""
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (-not (Test-Path $run)) { New-Item $run -Force | Out-Null } # a new user has none yet
+Set-ItemProperty $run 'cornix-lang' "`"$hidden`""
 Start-Process $hidden
 Write-Host 'Installed. Current state:'
 & "$folder\cornix-lang.exe" --status
