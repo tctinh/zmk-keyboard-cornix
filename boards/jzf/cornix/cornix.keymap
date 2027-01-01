@@ -432,7 +432,7 @@
             bindings = <
                 &trans               &trans               &mmv MOVE_UP         &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
                 &trans               &mmv MOVE_LEFT       &mmv MOVE_DOWN       &mmv MOVE_RIGHT      &trans               &trans               &mkp MB3             &mkp MB1             &mkp MB2             &trans               &trans               &trans
-                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &tog 5               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &tog 5               &kp PG_UP            &kp PG_DN            &msc MOVE_Y(20)      &msc MOVE_Y(-20)     &trans               &trans
                 &trans               &trans               &trans               &mo 9                &mo 7                &lt 6 SPACE          &lt 6 SPACE          &mo 7                &mo 9                &trans               &trans               &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
