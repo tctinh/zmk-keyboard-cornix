@@ -73,6 +73,7 @@ static const struct {
     {LG(ESC), LG(LA(ESC))},
     {LC(LS(C)), LG(C)},              /* copy and paste in a terminal */
     {LC(LS(V)), LG(V)},
+    {LG(L), LC(LG(Q))},              /* lock */
     {LG(N1), LC(N1)}, /* workspaces */
     {LG(N2), LC(N2)},
     {LG(N3), LC(N3)},
