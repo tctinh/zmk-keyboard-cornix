@@ -30,6 +30,9 @@ CONFIG_ZMK_SPLIT=y
 CONFIG_ZMK_STUDIO=n
 
 
+# Full radio power, as on the left half and the dongle: fewer resends, less lag.
+CONFIG_BT_CTLR_TX_PWR_PLUS_8=y
+
 # RGB
 CONFIG_SPI=n
 
