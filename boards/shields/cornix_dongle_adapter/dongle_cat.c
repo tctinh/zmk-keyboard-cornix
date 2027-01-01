@@ -4,6 +4,7 @@
  * Passes ZMK events to the cat scenes. Events arrive on other threads, so they
  * are queued here and handled on the display thread, where LVGL may be used.
  */
+#include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
 
 #include <zmk/display.h>
@@ -12,17 +13,16 @@
 #include <zmk/events/keycode_state_changed.h>
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/events/position_state_changed.h>
-#include <zmk/hid.h>
 #include <zmk/keymap.h>
 
 #include "cat_scenes.h"
 
-enum cat_event_type { CAT_LAYER, CAT_LOCKS, CAT_POSITION, CAT_KEY };
+enum cat_event_type { CAT_LAYER, CAT_LOCKS, CAT_POSITION, CAT_KEY, CAT_CLICK };
 
 struct cat_event {
     uint8_t type;
     uint8_t code;
-    bool shift;
+    uint8_t mods;
     bool pressed;
 };
 
@@ -42,7 +42,10 @@ static void cat_work_cb(struct k_work *work) {
             cat_position(e.code, e.pressed);
             break;
         case CAT_KEY:
-            cat_key(e.code, e.shift, e.pressed);
+            cat_key(e.code, e.mods, e.pressed);
+            break;
+        case CAT_CLICK:
+            cat_click();
             break;
         }
     }
@@ -51,6 +54,21 @@ static void cat_work_cb(struct k_work *work) {
 }
 
 K_WORK_DEFINE(cat_work, cat_work_cb);
+
+static void cat_send(const struct cat_event *e) {
+    k_msgq_put(&cat_events, e, K_NO_WAIT);
+    k_work_submit_to_queue(zmk_display_work_q(), &cat_work);
+}
+
+/* Mouse buttons only show up as input events. */
+static void cat_input(struct input_event *event, void *user_data) {
+    if (event->type == INPUT_EV_KEY && event->value && event->code >= INPUT_BTN_0 &&
+        event->code <= INPUT_BTN_2 && zmk_display_is_initialized()) {
+        cat_send(&(struct cat_event){.type = CAT_CLICK});
+    }
+}
+
+INPUT_CALLBACK_DEFINE(NULL, cat_input, NULL);
 
 static int cat_listener(const zmk_event_t *eh) {
     const struct zmk_keycode_state_changed *key = as_zmk_keycode_state_changed(eh);
@@ -62,14 +80,12 @@ static int cat_listener(const zmk_event_t *eh) {
         return ZMK_EV_EVENT_BUBBLE;
     }
     if (key) {
-        const uint8_t mods =
-            key->implicit_modifiers | key->explicit_modifiers | zmk_hid_get_explicit_mods();
         if (key->usage_page != HID_USAGE_KEY || key->keycode > UINT8_MAX) {
             return ZMK_EV_EVENT_BUBBLE;
         }
         e = (struct cat_event){.type = CAT_KEY,
                                .code = key->keycode,
-                               .shift = mods & (MOD_LSFT | MOD_RSFT),
+                               .mods = key->implicit_modifiers | key->explicit_modifiers,
                                .pressed = key->state};
     } else if (pos) {
         e = (struct cat_event){
@@ -79,8 +95,7 @@ static int cat_listener(const zmk_event_t *eh) {
     } else {
         e = (struct cat_event){.type = CAT_LAYER, .code = zmk_keymap_highest_layer_active()};
     }
-    k_msgq_put(&cat_events, &e, K_NO_WAIT);
-    k_work_submit_to_queue(zmk_display_work_q(), &cat_work);
+    cat_send(&e);
     return ZMK_EV_EVENT_BUBBLE;
 }
 

@@ -2,7 +2,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Cat animations for the dongle screen, one per layer. They replace the bongo
- * cat while NUM, FUNC, SYM or MOUSE is active.
+ * cat while NUM, FUNC, SYM or MOUSE is active. On BASE they appear for a moment:
+ * the wizard for shortcuts and held modifiers, the rocket for the arrow keys and
+ * the leap for clicks.
  *
  * Everything is drawn into a small 8-bit mask that LVGL shows in the strip
  * between the status icons and the modifier icons.
@@ -17,12 +19,15 @@
 #define STRIP_W 128
 #define STRIP_H 34
 #define FRAME_MS 80
+#define HELD_MIN 3  /* a quick tap of a modifier shows nothing */
+#define HELD_MAX 60 /* about five seconds */
 
 /* Screen position of the bongo cat artwork. */
 #define CAT_X 78
 #define CAT_Y 31
 
-enum scene { SCENE_NONE, SCENE_NUM, SCENE_FUNC, SCENE_SYM, SCENE_MOUSE };
+enum scene { SCENE_NONE, SCENE_NUM, SCENE_FUNC, SCENE_SYM, SCENE_MOUSE, SCENE_CHARGE, SCENE_LEAVE };
+enum { CTRL = 0x11, SHIFT = 0x22, ALT = 0x44, GUI = 0x88 };
 enum { UP = 1, LEFT = 2, DOWN = 4, RIGHT = 8 };
 
 LV_IMG_DECLARE(bongo_cat_left1);
@@ -99,6 +104,12 @@ static lv_obj_t *bongo;
 static lv_timer_t *timer;
 
 static enum scene scene;
+static enum scene layer_scene; /* what the layer asks for; SCENE_NONE on BASE */
+static uint8_t mods;           /* modifiers held down */
+static bool mods_used;         /* typed with since they were pressed */
+static uint8_t held;           /* frames the modifiers have been held */
+static uint8_t linger;         /* frames until a visitor leaves BASE */
+static uint8_t puff;           /* frames left of the change-over sparkle */
 static uint8_t locks;
 static uint32_t tick;
 
@@ -109,7 +120,7 @@ static struct {
     uint8_t attack; /* frames left of the leap */
 } hunt = {.x = 44, .y = 34};
 static struct {
-    char c;
+    char text[9];
     uint8_t age; /* frames since the key */
 } spell;
 static struct {
@@ -251,31 +262,79 @@ static void step_hunt(void) {
 
 #define SPELL_FRAMES 22
 
-static void draw_spell(void) {
-    const char s[2] = {spell.c, 0};
-    const bool cast = spell.c && spell.age < 3;
-    const int tx = cast ? 76 : 72, ty = cast ? 28 : 40;
-
+static void draw_wizard(bool cast, int *tx, int *ty) {
+    *tx = cast ? 76 : 72;
+    *ty = cast ? 28 : 40;
     bongo_picture(cast ? &bongo_cat_left1 : &bongo_cat_both1);
     sprite(hat, 98, 20, false);
     for (int i = 0; i < 2; i++) {
-        line(91, 46 + i, tx + (cast ? 3 : 4), ty + (cast ? 4 : 2) + i);
+        line(91, 46 + i, *tx + (cast ? 3 : 4), *ty + (cast ? 4 : 2) + i);
     }
-    sprite(tick % 2 && cast ? star_b : star_a, tx, ty, false);
-    if (!spell.c) {
+    sprite(tick % 2 && cast ? star_b : star_a, *tx, *ty, false);
+}
+
+static void draw_spell(void) {
+    const int n = strlen(spell.text);
+    int tx, ty;
+
+    draw_wizard(n && spell.age < 3, &tx, &ty);
+    if (!n) {
         return;
     }
-    if (spell.age == 1) {
-        text(s, 60, 26, 1);
+    if (n > 1) {
+        const int k = left_edge() + n * 18 <= 75 ? 2 : 1;
+        if (spell.age) {
+            text(spell.text, left_edge(), k == 2 ? 23 : 26, k);
+        }
+    } else if (spell.age == 1) {
+        text(spell.text, 60, 26, 1);
     } else if (spell.age == 2) {
-        text(s, 48, 23, 2);
+        text(spell.text, 48, 23, 2);
     } else if (spell.age > 2) {
-        text(s, LV_MAX(26, left_edge()), 19, 3);
+        text(spell.text, LV_MAX(26, left_edge()), 19, 3);
     }
     if (spell.age < 6) {
         static const int8_t sparks[6][2] = {{9, 2}, {4, 8}, {-5, 7}, {-9, -1}, {-3, -7}, {6, -6}};
         for (int i = tick % 2; i < 6; i += 2) {
             dot(tx + 2 + sparks[i][0], ty + 2 + sparks[i][1], true);
+        }
+    }
+}
+
+/* Modifiers held: the wand gathers one circling spark per modifier. */
+static void draw_charge(void) {
+    static const int8_t ring[8][2] = {{9, 0}, {6, 6}, {0, 8}, {-6, 6},
+                                      {-9, 0}, {-6, -6}, {0, -8}, {6, -6}};
+    static const struct {
+        uint8_t mask;
+        char name[4];
+    } names[] = {{CTRL, "CTL"}, {SHIFT, "SFT"}, {ALT, "ALT"}, {GUI, "WIN"}};
+    int tx, ty, n = 0;
+
+    draw_wizard(true, &tx, &ty);
+    for (int i = 0; i < 4; i++) {
+        if (!(mods & names[i].mask)) {
+            continue;
+        }
+        const int8_t *at = ring[(tick + n * 2) % 8];
+        box(tx + 2 + at[0], ty + 2 + at[1], tx + 3 + at[0], ty + 3 + at[1], true);
+        /* Two columns; above the lock label there is room for just two rows of text. */
+        text(names[i].name, n % 2 ? 37 : 3, n < 2 ? 19 : 27, 1);
+        n++;
+    }
+}
+
+/* Sparkle around the cat while one scene takes over from another. */
+static void draw_puff(void) {
+    static const int8_t rays[8][2] = {{10, 0}, {7, 5}, {0, 7}, {-7, 5},
+                                      {-10, 0}, {-7, -5}, {0, -7}, {7, -5}};
+    const int k = 4 - puff;
+    for (int i = 0; i < 8; i++) {
+        const int x = 104 + rays[i][0] * k * 4 / 5, y = 38 + rays[i][1] * k * 4 / 5;
+        if (puff > 1) {
+            sprite(star_a, x - 2, y - 2, false);
+        } else {
+            dot(x, y, true);
         }
     }
 }
@@ -337,7 +396,7 @@ static void draw_fly(void) {
     sprite(fly.dir || tick % 2 ? (tick % 2 ? flame_a : flame_b) : flame_b,
            fly.left ? fly.x + 24 : fly.x - 4, fly.y + 9, fly.left);
     sprite(rocket, fly.x, fly.y, fly.left);
-    if (fly.show && fly.label) {
+    if (scene == SCENE_FUNC && fly.show && fly.label) {
         const int k = strlen(fly.label) < 4 ? 2 : 1;
         const int w = strlen(fly.label) * 9 * k;
         for (int y = 20; y < 36; y++) {
@@ -375,21 +434,86 @@ static void render(void) {
     case SCENE_MOUSE:
         draw_hunt();
         break;
+    case SCENE_CHARGE:
+        draw_charge();
+        break;
+    case SCENE_LEAVE:
+        bongo_picture(&bongo_cat_both1);
+        break;
     default:
         return;
     }
+    if (puff) {
+        draw_puff();
+    }
     lv_obj_invalidate(strip);
+}
+
+static void show(enum scene next) {
+    if (next == scene) {
+        return;
+    }
+    scene = next;
+    puff = 3;
+    if (scene == SCENE_NONE) {
+        lv_obj_add_flag(strip, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(bongo, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(bongo, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(strip, LV_OBJ_FLAG_HIDDEN);
+        render();
+    }
+}
+
+/* BASE only: brings another cat on stage for a number of frames. */
+static void visit(enum scene next, uint8_t frames) {
+    linger = frames;
+    show(next);
+    lv_timer_resume(timer);
+}
+
+static void step_base(void) {
+    if (scene == SCENE_LEAVE) {
+        if (!puff) {
+            show(SCENE_NONE);
+        }
+    } else if (scene == SCENE_CHARGE) {
+        if (!mods || mods_used || held > HELD_MAX) {
+            show(SCENE_LEAVE);
+        }
+    } else if (scene != SCENE_NONE) {
+        if (scene == SCENE_FUNC && fly.dir) {
+            linger = 10;
+        } else if (linger) {
+            linger--;
+        } else {
+            show(SCENE_LEAVE);
+        }
+    }
+    if (mods && !mods_used && held <= HELD_MAX) {
+        if (++held > HELD_MIN && (scene == SCENE_NONE || scene == SCENE_LEAVE)) {
+            visit(SCENE_CHARGE, 0);
+        }
+    } else if (scene == SCENE_NONE) {
+        lv_timer_pause(timer); /* nothing moves on BASE */
+    }
 }
 
 static void on_frame(lv_timer_t *t) {
     tick++;
     step_hunt();
     step_fly();
-    if (spell.c && ++spell.age > SPELL_FRAMES) {
-        spell.c = 0;
+    if (spell.text[0] && ++spell.age > SPELL_FRAMES) {
+        spell.text[0] = 0;
     }
     if (calc.press) {
         calc.press--;
+    }
+    if (puff) {
+        puff--;
+    }
+    if (layer_scene == SCENE_NONE) {
+        step_base();
     }
     render();
 }
@@ -444,24 +568,16 @@ static enum scene scene_for(uint8_t layer) {
 void cat_layer(uint8_t layer) {
     const enum scene next = scene_for(layer);
     hunt.slow = layer == 6;
-    if (next == scene || !create()) {
+    if (next == layer_scene || !create()) {
         return;
     }
-    scene = next;
+    layer_scene = next;
     hunt.dir = fly.dir = 0;
     hunt.attack = fly.show = calc.press = 0;
-    spell.c = 0;
+    spell.text[0] = 0;
     memset(calc.text, 0, sizeof(calc.text));
-    if (scene == SCENE_NONE) {
-        lv_obj_add_flag(strip, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(bongo, LV_OBJ_FLAG_HIDDEN);
-        lv_timer_pause(timer);
-    } else {
-        lv_obj_add_flag(bongo, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(strip, LV_OBJ_FLAG_HIDDEN);
-        lv_timer_resume(timer);
-        render();
-    }
+    show(next == SCENE_NONE ? SCENE_LEAVE : next);
+    lv_timer_resume(timer);
 }
 
 void cat_locks(uint8_t indicators) { locks = indicators & 7; }
@@ -470,9 +586,17 @@ static void hold(uint8_t *dir, uint8_t bit, bool pressed) {
     *dir = pressed ? *dir | bit : *dir & ~bit;
 }
 
+void cat_click(void) {
+    if (layer_scene != SCENE_NONE || !create() || hunt.attack) {
+        return;
+    }
+    hunt.attack = ATTACK_FRAMES;
+    visit(SCENE_MOUSE, ATTACK_FRAMES + 3);
+}
+
 /* Key positions of the MOUSE layer. */
 void cat_position(uint8_t position, bool pressed) {
-    if (scene != SCENE_MOUSE) {
+    if (layer_scene != SCENE_MOUSE) {
         return;
     }
     switch (position) {
@@ -575,18 +699,136 @@ static void fly_key(uint8_t usage, bool pressed) {
     }
 }
 
-void cat_key(uint8_t usage, bool shift, bool pressed) {
-    const char c = to_char(usage, shift);
-    if (scene == SCENE_FUNC) {
-        fly_key(usage, pressed);
-    } else if (!pressed) {
+/* Short name for a shortcut, such as COPY, or C+K when it has none. */
+static void shortcut_name(uint8_t usage, uint8_t with, char *out) {
+    static const struct {
+        uint8_t usage, mask; /* mask: any of these modifiers will do */
+        char name[9];
+    } names[] = {
+        {0x04, CTRL | GUI, "ALL"},  {0x06, CTRL | GUI, "COPY"},   {0x19, CTRL | GUI, "PASTE"},
+        {0x1b, CTRL | GUI, "CUT"},  {0x16, CTRL | GUI, "SAVE"},   {0x09, CTRL | GUI, "FIND"},
+        {0x1a, CTRL | GUI, "CLOSE"}, {0x15, CTRL | GUI, "RELOAD"}, {0x2c, CTRL, "LANG"},
+        {0x17, CTRL, "NEW TAB"},    {0x17, GUI, "TERM"},          {0x0f, GUI, "LOCK"},
+        {0x3d, ALT, "QUIT"},        {0x2b, ALT | GUI, "SWITCH"},
+    };
+    const bool shift = with & SHIFT;
+    size_t n = 0;
+
+    if (usage == 0x4c) {
+        strcpy(out, "DEL");
         return;
-    } else if (scene == SCENE_NUM) {
-        calc_key(usage, c);
-    } else if (scene == SCENE_SYM && c && c != ' ') {
-        /* While typing fast, skip the flight so every symbol gets shown. */
-        spell.age = spell.c && spell.age < 8 ? 3 : 0;
-        spell.c = c;
+    }
+    if (usage == 0x28 && !(with & ~SHIFT)) {
+        strcpy(out, "ENTER");
+        return;
+    }
+    if (usage == 0x2b && with & CTRL) {
+        strcpy(out, shift ? "< TAB" : "TAB >");
+        return;
+    }
+    if (usage == 0x1d && with & (CTRL | GUI)) {
+        strcpy(out, shift ? "REDO" : "UNDO");
+        return;
+    }
+    if (usage == 0x16 && shift && with & GUI) {
+        strcpy(out, "SNIP");
+        return;
+    }
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        if (names[i].usage == usage && with & names[i].mask && !(with & ~(names[i].mask | SHIFT))) {
+            strcpy(out, names[i].name);
+            return;
+        }
+    }
+    if (with & CTRL) {
+        out[n++] = 'C';
+    }
+    if (with & SHIFT) {
+        out[n++] = 'S';
+    }
+    if (with & ALT) {
+        out[n++] = 'A';
+    }
+    if (with & GUI) {
+        out[n++] = 'W';
+    }
+    const char c = usage >= 0x04 && usage <= 0x1d ? 'A' + usage - 0x04 : to_char(usage, false);
+    if (c && c != ' ') {
+        out[n++] = '+';
+        out[n++] = c;
+    }
+    out[n] = 0;
+}
+
+static void base_key(uint8_t usage, uint8_t with, bool pressed) {
+    if (usage >= 0x4f && usage <= 0x52) {
+        fly_key(usage, pressed);
+        if (pressed) {
+            mods_used = true;
+            visit(SCENE_FUNC, 10);
+        }
+        return;
+    }
+    if (!pressed) {
+        return;
+    }
+    if (with & ~SHIFT || usage == 0x4c || (usage == 0x28 && with)) {
+        shortcut_name(usage, with, spell.text);
+        spell.age = 0;
+        held = 0; /* still holding, as in Alt+Tab, Tab: charge again afterwards */
+        visit(SCENE_SYM, 13);
         render();
+        return;
+    }
+    /* Plain typing: straight back to the bongo cat. */
+    mods_used = true;
+    if (scene != SCENE_NONE && scene != SCENE_LEAVE) {
+        hunt.attack = 0;
+        fly.dir = 0;
+        show(SCENE_LEAVE);
+    }
+}
+
+void cat_key(uint8_t usage, uint8_t with, bool pressed) {
+    if (usage >= 0xe0 && usage <= 0xe7) {
+        const uint8_t bits = with | 1 << (usage - 0xe0);
+        mods = pressed ? mods | bits : mods & ~bits;
+        if (pressed) {
+            mods_used = false;
+            held = 0;
+            if (layer_scene == SCENE_NONE && create()) {
+                lv_timer_resume(timer);
+            }
+        }
+        return;
+    }
+    if (!create()) {
+        return;
+    }
+
+    const char c = to_char(usage, (with | mods) & SHIFT);
+    switch (layer_scene) {
+    case SCENE_NONE:
+        base_key(usage, with | mods, pressed);
+        break;
+    case SCENE_FUNC:
+        fly_key(usage, pressed);
+        break;
+    case SCENE_NUM:
+        if (pressed) {
+            calc_key(usage, c);
+        }
+        break;
+    case SCENE_SYM:
+        if (pressed && c && c != ' ') {
+            /* While typing fast, skip the flight so every symbol gets shown. */
+            spell.age = spell.text[0] && spell.age < 8 ? 3 : 0;
+            spell.text[0] = c;
+            spell.text[1] = 0;
+            render();
+        }
+        break;
+    default:
+        break;
     }
 }

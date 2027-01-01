@@ -7,5 +7,6 @@
 void cat_layer(uint8_t layer);
 void cat_locks(uint8_t indicators);
 void cat_position(uint8_t position, bool pressed);
-/* usage: keyboard-page HID usage */
-void cat_key(uint8_t usage, bool shift, bool pressed);
+void cat_click(void);
+/* usage: keyboard-page HID usage, mods: HID modifier bits that go with it */
+void cat_key(uint8_t usage, uint8_t mods, bool pressed);
