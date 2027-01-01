@@ -1,113 +1,363 @@
-# ZMK Keyboard for Cornix
+# Cornix keyboard, with layers, cats and a screen dongle
 
-ZMK board definitions and shields for the Cornix split ergonomic keyboard.
+Your letters never move. Your thumbs choose the rest.
 
-[Documentation: English / 简体中文](http://gh.bhee.online/zmk-keyboard-cornix/) ·
-[简体中文 README](./README_zh.md) ·
-[日本語 README (AI-generated)](./README_jp.md)
+This is ZMK firmware for the Cornix split keyboard, used with a USB and Bluetooth dongle that has a small screen. It's a fork of [hitsmaxft/zmk-keyboard-cornix](https://github.com/hitsmaxft/zmk-keyboard-cornix) with its own keymap, shortcuts for Mac, Windows and Linux, a cat for every layer, and status lights.
 
-**Current board release:** [`v3.0.0`](https://github.com/hitsmaxft/zmk-keyboard-cornix/releases/tag/v3.0.0)
-
-**ZMK baseline:** `main` with Zephyr 4.1
+[Layers](#five-layers-five-questions) · [By task](#what-do-you-want-to-do) · [Numbers](#tap-for-the-key-hold-for-its-symbol) · [Combos](#combos-press-two-neighbours-together) · [One-shot](#one-shot-press-let-go-then-the-key) · [Mouse](#left-hand-moves-right-hand-clicks) · [Mac, Windows, Linux](#same-key-right-shortcut-on-every-computer) · [Bluetooth](#three-bluetooth-computers-and-one-on-usb) · [Screen](#the-cat-tells-you-what-the-keyboard-is-doing) · [Lights](#the-lights-warn-you-about-hidden-states) · [Flashing](#put-new-firmware-on-it) · [Problems](#when-something-is-wrong) · [Building](#board-and-build-notes)
 
 ![Cornix with dongle](images/cornix_with_dongle.png)
 
-## What is included
+## Five layers, five questions
 
-- `cornix_left//zmk` — left half for a standard split build
-- `cornix_right//zmk` — right peripheral half
-- `cornix_ph_left//zmk` — left peripheral half for a dongle build
-- `cornix_dongle_adapter` — central dongle matrix and Bluetooth role
-- `cornix_dongle_eyelash` — optional display hardware overlay
-- `cornix_indicator` — production-ready RGB battery and connection indicators
+| Layer | Question | How to get there |
+|---|---|---|
+| **BASE** | What am I writing? | Always on |
+| **NUM** | Which number or symbol? | Hold either `NUM` or right `Space`. Tap either `NUM` for number mode |
+| **FUNC** | What should happen? | Hold left `FUNC`. Double-tap it for one key only |
+| **SYS** | Where do I go? | Hold `FUNC` and left `NUM` together. Press both and let go for one key only |
+| **MOUSE** | What do I point at? | Hold right `MOUSE`, or press the right knob to keep it on |
 
-Cornix uses a compact 3×6 column-staggered layout with three thumb keys per
-half. The hardware supports USB-C, Bluetooth, Kailh Choc V2 hot-swap sockets,
-and 10°, 18°, or 25° tenting.
+To get back to BASE, let go of the thumb key. While you hold NUM, FUNC or SYS, pressing the left knob also takes you back.
 
-## Zephyr 4.1 requirements
+In the pictures, lighter keys do the same as on BASE, or nothing if they're empty.
 
-Always use qualified ZMK board names such as `nice_nano//zmk`. The unqualified
-`nice_nano` target may select `CONFIG_SETTINGS_NONE=y`, discard the Bluetooth
-identity after reboot, and break existing split bonds.
+### BASE
 
-For every nice!nano dongle or reset build, verify the final `.config` contains:
+![BASE layer](images/layers/base.svg)
+
+- **Left knob:** turn for the next or previous tab, press for the next input language.
+- **Right knob:** turn to scroll, press for mouse mode.
+- **↑** held is right Shift. Tap, then hold, to keep going up.
+- **Win** tapped twice opens a terminal on KDE.
+
+### NUM
+
+![NUM layer](images/layers/num.svg)
+
+Tap a key for the big label, hold it for the small one.
+
+### FUNC
+
+![FUNC layer](images/layers/func.svg)
+
+- **Left knob:** turn for undo or redo.
+- **Right knob:** turn for volume, press for mute.
+
+### SYS
+
+![SYS layer](images/layers/sys.svg)
+
+- **Left knob:** turn to zoom.
+- **Right knob:** turn to choose Mac, Windows or Linux.
+- **Auto shift** (`H`): hold a letter for its capital. Press SYS + `H` again to turn it off.
+
+### MOUSE
+
+![MOUSE layer](images/layers/mouse.svg)
+
+### Learn it in this order
+
+1. **Day 1:** tap a `NUM` key and type a number. Hold a number for its symbol.
+2. **Day 2:** `X`+`C` copies, `C`+`V` pastes.
+3. **Day 3:** the left knob changes tabs, `Tab`+`A` changes windows.
+4. **Day 4:** FUNC with the left hand: undo, cut, screenshot, close.
+5. **After a week:** SYS, one-shot keys and mouse mode.
+
+## What do you want to do?
+
+### Write code
+
+| To do this | Press |
+|---|---|
+| [ ] - = ; | NUM + K L G H F |
+| ( ) { } \_ + : " | the same keys, held: O P, K L, G H F J |
+| One symbol, then letters | tap NUM, then the symbol |
+| Undo several steps | FUNC + turn the left knob |
+| Select to the line start | FUNC + Shift + H |
+
+### Chat and AI prompts
+
+| To do this | Press |
+|---|---|
+| New line, no sending | V+B |
+| Copy, paste | X+C, C+V |
+| Delete the last word | Ctrl + Backspace |
+| Vietnamese or English | press the left knob |
+
+### Terminal
+
+| To do this | Press |
+|---|---|
+| Open one (KDE) | double-tap Win |
+| Copy, paste | FUNC + C, FUNC + V |
+| Stop a program | Ctrl + C |
+| Start, end of the line | FUNC + H, FUNC + G |
+
+### Browser and windows
+
+| To do this | Press |
+|---|---|
+| Change tab | turn the left knob |
+| Close a tab | Esc+Q |
+| Reopen it | Ctrl+Shift, then T |
+| Switch window | Tab+A, keep A held, tap Tab |
+| Zoom | SYS + turn the left knob |
+| Scroll | turn the right knob |
+
+### Files and system
+
+| To do this | Press |
+|---|---|
+| Open files | SYS + F |
+| Rename | FUNC + N |
+| Screenshot of an area | FUNC + S |
+| Close the window | FUNC + F |
+| Lock | FUNC + L |
+| Task manager | FUNC + M |
+
+### Music and screen
+
+| To do this | Press |
+|---|---|
+| Volume, mute | FUNC + turn or press the right knob |
+| Play or pause | FUNC + ↑ |
+| Previous, next, stop | FUNC + ← → ↓ |
+| Brightness | FUNC + , and . |
+
+## Tap for the key, hold for its symbol
+
+On NUM, a tap gives the plain key. Holding it for a quarter of a second gives what Shift would give, so you never need Shift there.
+
+| Keys on NUM | Tap | Hold |
+|---|---|---|
+| Q to P | `1 2 3 4 5 6 7 8 9 0` | `! @ # $ % ^ & * ( )` |
+| F G H J | `; - = '` | `: _ + "` |
+| K L | `[ ]` | `{ }` |
+| Esc | `` ` `` | `~` |
+| Bksp | Delete | keeps deleting |
+
+### Number mode
+
+Tap either `NUM` once and type. It turns itself off:
+
+- after 1.5 seconds, if you type nothing
+- 5 seconds after the last digit
+- as soon as you type something that isn't part of a number
+
+After a digit, `. , / * + - =` and Backspace keep it on, so you can type `12.5*3=` in one go. Tap `NUM` again to leave early.
+
+### Good to know
+
+- Left `Space` is only ever Space. Right `Space` is Space when tapped and NUM when held.
+- Fast typing always counts as tapping, so symbols don't slip in.
+- `\`+`↑` gives a quick `'` without leaving BASE.
+
+## Combos: press two neighbours together
+
+For things you do all day without leaving the letters. Most of them ignore fast typing, so normal words don't trigger them.
+
+| Press | Does | Use it when |
+|---|---|---|
+| X + C | Copy | Anywhere except a terminal, where Ctrl+C stops the program |
+| C + V | Paste | Editors, browsers, chat |
+| V + B | New line (Shift+Enter) | Chat and AI prompts, without sending |
+| Esc + Q | Close tab | Browser and editor tabs |
+| Tab + A | Switch window | Keep A held and tap Tab to go further |
+| \\ + ↑ | ' | Writing don't and it's |
+| J + K | Left click | With a trackball, hands on the letters |
+| K + L | Right click | The same |
+| Both Spaces | Mouse mode on or off | Press them at almost the same moment |
+
+## One-shot: press, let go, then the key
+
+For shortcuts that need three or four fingers. Press the keys together, let go, and they wait 2 seconds for the next key. You can also keep holding them.
+
+| Press together | Then | Example |
+|---|---|---|
+| Two of Ctrl, Win, Alt, left Shift | any key | Ctrl+Shift, then T: reopen a closed tab |
+| NUM + one or two modifiers | a number or symbol | Win+NUM, then 3: Win+3. Hold the 3 for Win+Shift+3 |
+| FUNC + one or two modifiers | a FUNC key | Shift+FUNC, then H: select to the start of the line |
+| FUNC + NUM | one SYS key | FUNC+NUM, then F: open files |
+| FUNC + NUM + Shift | ← or → | Take the window to the next workspace (KDE) |
+| FUNC, twice | one FUNC key | FUNC FUNC, then T: F5 |
+
+Use **left** NUM for these. Shift+NUM has no one-shot, because holding a number already gives its Shift version.
+
+## Left hand moves, right hand clicks
+
+- **For a moment:** hold right `MOUSE`.
+- **To stay:** press the right knob, press both Spaces, or double-tap `MOUSE`.
+- **To leave:** the knob or both Spaces again, or tap `MOUSE` once.
+
+| Keys | Do |
+|---|---|
+| W A S D | Move the pointer |
+| J or left Space | Left click |
+| K | Right click |
+| H | Middle click |
+| U, I | Back, forward |
+| , and . | Scroll down, scroll up |
+
+Backspace and Enter work as usual.
+
+## Same key, right shortcut on every computer
+
+Each key stands for an idea, such as "lock". The dongle sends that system's own default shortcut.
+
+- **On USB** it recognises the system about a second after you plug in.
+- **On Bluetooth** it can't tell, and uses Mac until you choose.
+- **To choose:** hold SYS and turn the right knob. The cat's monitor shows MAC, WIN or LINUX. It's remembered for USB and for each Bluetooth computer.
+
+| Idea | Keys | Mac | Windows | Linux (KDE) |
+|---|---|---|---|---|
+| Copy, paste | X+C, C+V | ⌘C, ⌘V | Ctrl+C, V | Ctrl+C, V |
+| Copy, paste in a terminal | FUNC + C, V | ⌘C, ⌘V | Ctrl+Shift+C, V | Ctrl+Shift+C, V |
+| Cut, undo, select all | FUNC + X, Z, A | ⌘X, Z, A | Ctrl+X, Z, A | Ctrl+X, Z, A |
+| Redo | FUNC + left knob | ⌘Shift+Z | Ctrl+Y | Ctrl+Shift+Z |
+| Close tab | Esc+Q | ⌘W | Ctrl+W | Ctrl+W |
+| Close window | FUNC + F | ⌘Q (quits) | Alt+F4 | Alt+F4 |
+| Line start, end | FUNC + H, G | ⌘←, ⌘→ | Home, End | Home, End |
+| Screenshot, area | FUNC + S | ⌘Shift+4 | Win+Shift+S | Win+Shift+PrtSc |
+| Screenshot, all | FUNC + \\ | ⌘Shift+3 | PrtSc | PrtSc |
+| Lock | FUNC + L | Ctrl+⌘Q | Win+L | Win+L |
+| Task manager | FUNC + M | ⌘Option+Esc | Ctrl+Shift+Esc | Win+Esc |
+| Rename | FUNC + N | Enter | F2 | F2 |
+| Files | SYS + F | ⌘Option+Space | Win+E | Win+E |
+| Workspace 1 to 4 | SYS + Q W E R | Ctrl+1 to 4 | none | Win+F1 to F4 |
+| Next workspace | SYS + → | Ctrl+→ | Ctrl+Win+→ | Ctrl+Win+→ |
+| All windows | SYS + T | Ctrl+↑ | Win+Tab | Win+W |
+| Apps 1 to 8 | SYS + A S D G Z X C V | you assign them | Win+1 to 8 | Win+1 to 8 |
+| Language | press the left knob | Ctrl+Space | Win+Space | Ctrl+Space |
+| Terminal | Win, twice | none | none | Ctrl+Alt+T |
+
+On a Mac, turn on Ctrl+1 to 4 in the keyboard settings for workspaces, and give Ctrl+Option+Shift with A S D G Z X C V to the apps you want. On Windows and KDE the app keys open the first eight taskbar icons, so drag an icon to change its key.
+
+## Three Bluetooth computers and one on USB
+
+All of these are on SYS and need a **1-second hold**, so they can't happen by accident.
+
+| SYS + | Does |
+|---|---|
+| Tab, Shift, Ctrl | Bluetooth computer 1, 2 or 3. Together with another key they are still Tab, Shift and Ctrl |
+| \\ | Switch between USB and Bluetooth |
+| Bksp | Forget the Bluetooth computer that is chosen now |
+| B, N | Flashing mode: B for the left half, N for the right half |
+
+To add a new computer:
+
+1. Hold SYS + `Tab`, `Shift` or `Ctrl` to choose a free place.
+2. On the computer, connect to **Cornix Dongle** in its Bluetooth settings.
+3. If it isn't a Mac, hold SYS and turn the right knob to the right system.
+
+## The cat tells you what the keyboard is doing
+
+| | |
+|---|---|
+| ![Bongo cat](images/cats/base.png)<br>**BASE:** the bongo cat types along with you | ![Cat with a calculator](images/cats/num.png)<br>**NUM:** the calculator shows your sum. A lone symbol becomes a spell |
+| ![Wizard cat casting LOCK](images/cats/func.png)<br>**FUNC:** the wizard casts each command by name. Combos on BASE do this too | ![Cat at a control desk](images/cats/sys.png)<br>**SYS:** the control desk shows the system, or the command you just sent |
+| ![Cat hunting](images/cats/mouse.png)<br>**MOUSE:** the cat hunts the mouse you are moving | ![Cat in a rocket](images/cats/rocket.png)<br>**Moving the cursor:** the rocket flies for arrows, Home, End, PgUp and PgDn |
+| ![Cat with paper planes](images/cats/enter.png)<br>**Enter:** one paper plane for each press | ![Cat with a hat](images/cats/viet.png)<br>**Vietnamese:** every cat wears a nón lá |
+
+- **Top left:** USB or Bluetooth, and which computer.
+- **Thermometer:** the computer's CPU temperature. Linux on USB only, with the helper.
+- **Top right:** battery of each half. Sleepy Zs mean a half is below 20%.
+- **Bottom left:** Ctrl, Win, Alt and Shift, drawn the way your system writes them. A frame around Shift means auto shift is on.
+- With a one-shot layer, its cat stays until you press a key or 2 seconds pass.
+
+### The small helper program
+
+Run [`tools/cornix-lang/linux/install.sh`](tools/cornix-lang/linux/install.sh) or [`tools/cornix-lang/mac/install.sh`](tools/cornix-lang/mac/install.sh) on each computer. It gives the hat and the language light, plus the temperature on Linux. It reads the name of the input method, never what you type. There's no Windows version, and EVKey on a Mac isn't detected.
+
+## The lights warn you about hidden states
+
+| Light | Half | Means |
+|---|---|---|
+| 🔴 Red flash | both | Typing Vietnamese |
+| 🔵 Blue flash | both | Typing US English |
+| 🟢 Green, every 3 seconds | right | Mouse mode is on, so letters don't type |
+| ⚪ White, every 3 seconds | left | Caps Lock is on |
+| 🟣 Purple, three blinks | that half | It lost the dongle |
+
+The keyboard has no Caps Lock key, so white only appears if something else turned it on. The lights have no power between flashes, to save the battery.
+
+## Put new firmware on it
+
+1. Open the newest green build on the [Actions page](https://github.com/tctinh/zmk-keyboard-cornix/actions) and download **firmware** at the bottom. Unzip it. GitHub needs you to be signed in for this.
+2. **Dongle:** plug it in and press its reset button twice, quickly. A drive appears. Copy `cornix_dongle_nosd.uf2` to it.
+3. **Left half:** plug it in by USB and hold SYS + `B` for 1 second. Copy `cornix_left_for_dongle_nosd.uf2`.
+4. **Right half:** the same with SYS + `N` and `cornix_right_nosd.uf2`.
+
+The drive disappears by itself when it's done. **Keys, layers and cats only need the dongle.** Only the lights need the halves.
+
+Leave the two files with "reset" in their name alone unless the parts no longer find each other: they erase the saved settings and pairing.
+
+> [!NOTE]
+> The newest changes passed simulated tests on a computer, but haven't been tried on a real keyboard yet: recognising the system, one-shot layers, and the green, white and purple lights.
+
+## When something is wrong
+
+| You see | Do this |
+|---|---|
+| Copy or paste does nothing | The system is probably wrong. Hold SYS and read the monitor, then turn the right knob |
+| Letters move the pointer | Mouse mode is on. Press the right knob |
+| A held letter becomes a capital | Auto shift is on. Press SYS + H |
+| Letters give numbers | Number mode is on. Tap NUM, or wait 1.5 seconds |
+| You pressed the wrong one-shot | Wait 2 seconds and it's gone |
+| It types on the wrong computer | Hold SYS + \\ for 1 second, or choose with Tab, Shift or Ctrl |
+| SYS + Q to R does nothing | Windows has no shortcut for numbered workspaces. Use SYS + ← or →. On KDE, create the workspaces first |
+| Screenshot or task manager does nothing on KDE | Install Spectacle and System Monitor |
+| Purple light | Check that the dongle has power and is close by |
+
+## Change a key
+
+The layout is in [`config/cornix.keymap`](config/cornix.keymap), with an identical copy in [`boards/jzf/cornix/cornix.keymap`](boards/jzf/cornix/cornix.keymap). Change both, push, and flash the dongle. The shortcuts for each system are in [`src/behavior_os_key.c`](src/behavior_os_key.c). ZMK Studio is turned off, so it can't change the layout.
+
+## Board and build notes
+
+The board definitions come from the original project. These are its parts:
+
+- `cornix_left//zmk`: left half without a dongle
+- `cornix_right//zmk`: right half
+- `cornix_ph_left//zmk`: left half with a dongle
+- `cornix_dongle_adapter`: the dongle's key matrix and Bluetooth role
+- `cornix_dongle_eyelash`: screen hardware. Use it only when the dongle board doesn't already have `zephyr,display`
+- `cornix_lang_light`: the lights described above
+- `cornix_indicator`: the original battery and connection lights, not used here
+
+### Zephyr 4.1
+
+It builds on ZMK `main` with Zephyr 4.1. Always use qualified ZMK board names such as `nice_nano//zmk`. The plain `nice_nano` target may select `CONFIG_SETTINGS_NONE=y`, lose the Bluetooth identity after a restart, and break the pairing between the parts.
+
+For every nice!nano dongle or reset build, the final `.config` must contain these lines, and must not contain `CONFIG_SETTINGS_NONE=y`:
 
 ```text
 CONFIG_NVS=y
 CONFIG_SETTINGS_NVS=y
 ```
 
-It must not contain `CONFIG_SETTINGS_NONE=y`.
+### What gets built
 
-## Build targets
+[`build.yaml`](build.yaml) has the full list.
 
-Standard split:
+| File | For |
+|---|---|
+| `cornix_dongle_nosd` | Dongle |
+| `cornix_left_for_dongle_nosd` | Left half, with the dongle |
+| `cornix_right_nosd` | Right half |
+| `cornix_left_default_nosd` | Left half, without a dongle |
+| `reset_nicenano_nosd` | Erases the dongle's settings |
+| `cornix_reset` | Erases a half's settings |
 
-```yaml
-include:
-  - board: cornix_left//zmk
-    artifact-name: cornix_left
+### Recovery
 
-  - board: cornix_right//zmk
-    artifact-name: cornix_right
+If the parts no longer find each other, flash the matching reset file to every part whose pairing must be cleared, then flash the normal files again and restart both halves together.
 
-  - board: cornix_right//zmk
-    shield: settings_reset
-    artifact-name: cornix_reset
-```
+Cornix has used the no-SoftDevice flash layout since v2.3. For older firmware, stock RMK, or a board that no longer enters UF2 mode, follow the [bootloader recovery guide](bootloader/README.md). Don't mix firmware roles or flash layouts without resetting the parts.
 
-Dongle integration:
+### Original project
 
-```yaml
-include:
-  - board: nice_nano//zmk
-    shield: cornix_dongle_adapter cornix_dongle_eyelash dongle_display
-    snippet: studio-rpc-usb-uart
-    artifact-name: cornix_dongle
-
-  - board: cornix_ph_left//zmk
-    artifact-name: cornix_left_for_dongle
-
-  - board: cornix_right//zmk
-    artifact-name: cornix_right
-
-  - board: nice_nano//zmk
-    shield: settings_reset
-    artifact-name: dongle_reset
-```
-
-Use `cornix_dongle_eyelash` only when the dongle board does not already expose
-`zephyr,display`. The `dongle_display` module supplies the display widgets.
-
-## RGB indicators
-
-Version 3.0.0 makes the optional `cornix_indicator` shield production-ready.
-It uses `zmk-rgbled-widget` to show battery and split-connection state.
-
-The shield sets `CONFIG_RGBLED_WIDGET_EXT_POWER_TIMEOUT_MS=1000`. When no
-animation or static indicator remains active, the WS2812 power rail is turned
-off after 1000 ms to reduce idle consumption. LEDs that remain illuminated
-still consume power. RGB is opt-in and is not enabled in the default v3.0.0
-release artifacts.
-
-## Flashing and recovery
-
-1. Flash the matching settings-reset UF2 to every role whose bonds must be
-   cleared.
-2. Flash the left, right, and optional dongle UF2 files to their matching
-   devices.
-3. Reset both halves together and then reconnect the host.
-
-Cornix has used the no-SoftDevice flash layout since v2.3. For older firmware,
-stock RMK interoperability, or a board that no longer enters UF2 mode, follow
-the [bootloader recovery guide](./bootloader/README.md). Do not mix firmware
-roles or flash layouts without resetting the affected devices.
-
-## Documentation and support
-
-- [English installation guide](http://gh.bhee.online/zmk-keyboard-cornix/en/)
-- [中文安装指南](http://gh.bhee.online/zmk-keyboard-cornix/zh/)
+- [Installation guide](http://gh.bhee.online/zmk-keyboard-cornix/en/), also [in Chinese](http://gh.bhee.online/zmk-keyboard-cornix/zh/)
+- The [Chinese](README_zh.md) and [Japanese](README_jp.md) READMEs here describe the original project, not this keymap
 - [ZMK documentation](https://zmk.dev/docs/)
-- [Issue tracker](https://github.com/hitsmaxft/zmk-keyboard-cornix/issues)
 - [RMK firmware project](https://rmk.rs/)
