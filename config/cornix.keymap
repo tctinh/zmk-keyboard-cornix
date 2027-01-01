@@ -20,7 +20,7 @@
  * Vial encoder export order is CW then CCW. Assumed index 0=left,
  * index 1=right (same order as the Cornix ZMK sensors).
  * Note: CW volume down / CCW volume up is intentional.
- * Left knob: Press it for the next language. SYS + A is auto shift for letters.
+ * Left knob: Press it for the next language. SYS + H is auto shift for letters.
  * Turning it: tabs on BASE, NUM and MOUSE, redo/undo on FUNC, zoom in/out on SYS.
  * Right knob: scrolls, and mouse mode when pressed. On FUNC volume and mute.
  * 
@@ -270,6 +270,17 @@
             bindings = <&macro_press &sl 7>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>,
                        <&macro_pause_for_release>,
                        <&macro_release &sl 7>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>;
+        };
+
+        sys_once: layer_once_sys {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            display-name = "SYS + Modifier";
+            tap-ms = <0>;
+            wait-ms = <0>;
+            bindings = <&macro_press &sl 8>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>,
+                       <&macro_pause_for_release>,
+                       <&macro_release &sl 8>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>;
         };
 
         // Alt stays down until the keys are let go.
@@ -555,6 +566,14 @@
             bindings = <&func_once LA(LSHFT)>;
         };
 
+        combo_sys_shift {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <24 41 42>;
+            bindings = <&sys_once LSHFT>;
+        }; // then 1 to 5: move the window to that workspace
+
         combo_quote {
             timeout-ms = <50>;
             layers = <0 1 2 3 4 5 6 7 8>;
@@ -607,25 +626,30 @@
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
 
-        // S screenshot of an area, F files, X close window, M task manager (monitor).
+        // Commands. S screenshot of an area, D desktop, Z lock, X close window, C emoji and
+        // other characters, V clipboard history, M task manager (monitor).
         function_layer {
             display-name = "FUNC";
             bindings = <
                 &trans           &kp F1           &kp F2           &kp F3           &kp F4           &kp F5           &kp F6           &kp F7           &kp F8           &kp F9           &kp F10          &kp F11
-                &trans           &none            &os_kp LG(LS(S)) &none            &os_kp LG(E)     &kp C_BRI_UP     &kp HOME         &kp PG_DN        &kp PG_UP        &kp END          &kp PSCRN        &kp F12
-                &trans           &none            &os_kp LA(F4)    &none            &none            &kp C_BRI_DN     &to 0            &kp C_MUTE       &none            &task_manager    &none            &none            &kp C_PP         &kp INS
+                &trans           &none            &os_kp LG(LS(S)) &os_kp LG(D)     &none            &kp C_BRI_UP     &kp HOME         &kp PG_DN        &kp PG_UP        &kp END          &kp PSCRN        &kp F12
+                &trans           &os_kp LG(L)     &os_kp LA(F4)    &os_kp LG(DOT)   &kp LG(V)        &kp C_BRI_DN     &to 0            &kp C_MUTE       &none            &task_manager    &none            &none            &kp C_PP         &kp INS
                 &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp C_PREV       &kp C_STOP       &kp C_NEXT
             >;
             sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&inc_dec_kp C_VOL_DN C_VOL_UP>;
         };
 
+        // 1 to 5 go to a workspace, and with Shift take the window there. J, K and L are the
+        // three Bluetooth computers, the key after them is USB or Bluetooth.
+        // A S D G Z X C V open apps: each sends Ctrl + Alt + Shift + its own letter, to be
+        // given to an app on the computer. F opens the files.
         system_layer {
             display-name = "SYS";
             bindings = <
-                &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &none
-                &hold_bt 0 0     &tog 4           &none            &none            &none            &none            &none            &none            &none            &none            &none            &none
-                &hold_bt 1 0     &hold_out 0 0    &none            &none            &none            &hold_boot 0 0   &to 0            &trans           &hold_boot 0 0   &os_kp 0         &none            &none            &none            &none
-                &hold_bt 2 0     &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &hold_bt_clr 0 0
+                &none             &os_kp LG(N1)     &os_kp LG(N2)     &os_kp LG(N3)     &os_kp LG(N4)     &os_kp LG(N5)     &none             &none             &none             &none             &none             &none
+                &trans            &kp LC(LA(LS(A))) &kp LC(LA(LS(S))) &kp LC(LA(LS(D))) &os_kp LG(E)      &kp LC(LA(LS(G))) &tog 4            &hold_bt 0 0      &hold_bt 1 0      &hold_bt 2 0      &hold_out 0 0     &none
+                &trans            &kp LC(LA(LS(Z))) &kp LC(LA(LS(X))) &kp LC(LA(LS(C))) &kp LC(LA(LS(V))) &hold_boot 0 0    &to 0             &trans            &hold_boot 0 0    &os_kp 0          &none             &none             &none             &none
+                &trans            &none             &none             &none             &none             &none             &none             &none             &none             &none             &none             &hold_bt_clr 0 0
             >;
             sensor-bindings = <&inc_dec_os LC(EQUAL) LC(MINUS)>, <&vial_scroll_encoder>;
         };
@@ -659,7 +683,7 @@
                 &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
                 &trans               &trans               &trans               &trans               &ash LS(SEMI) SEMI   &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &ash LS(SQT) SQT     &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &trans               &trans
                 &trans               &trans               &trans               &trans               &trans               &trans               &to 0                &trans               &trans               &trans               &trans               &trans               &trans               &trans
-                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans               &trans               &trans               &td_func_over        &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
@@ -668,10 +692,10 @@
         function_layer_over {
             display-name = "FUNC";
             bindings = <
-                &trans           &kp F1           &kp F2           &kp F3           &kp F4           &kp F5           &kp F6           &kp F7           &kp F8           &kp F9           &kp F10          &kp F11
-                &trans           &none            &os_kp LG(LS(S)) &none            &os_kp LG(E)     &kp C_BRI_UP     &kp HOME         &kp PG_DN        &kp PG_UP        &kp END          &kp PSCRN        &kp F12
-                &trans           &none            &os_kp LA(F4)    &none            &none            &kp C_BRI_DN     &to 0            &kp C_MUTE       &none            &task_manager    &none            &none            &kp C_PP         &kp INS
-                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp C_PREV       &kp C_STOP       &kp C_NEXT
+                &trans             &kp F1             &kp F2             &kp F3             &kp F4             &kp F5             &kp F6             &kp F7             &kp F8             &kp F9             &kp F10            &kp F11
+                &trans             &none              &os_kp LG(LS(S))   &os_kp LG(D)       &none              &kp C_BRI_UP       &kp HOME           &kp PG_DN          &kp PG_UP          &kp END            &kp PSCRN          &kp F12
+                &trans             &os_kp LG(L)       &os_kp LA(F4)      &os_kp LG(DOT)     &kp LG(V)          &kp C_BRI_DN       &to 0              &kp C_MUTE         &none              &task_manager      &none              &none              &kp C_PP           &kp INS
+                &trans             &trans             &trans             &trans             &num_bspc 6 BSPC   &trans             &num_space 6 SPACE &num_mode 6 6      &trans             &kp C_PREV         &kp C_STOP         &kp C_NEXT
             >;
             sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&inc_dec_kp C_VOL_DN C_VOL_UP>;
         };
@@ -680,10 +704,10 @@
         system_layer_over {
             display-name = "SYS";
             bindings = <
-                &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &none
-                &hold_bt 0 0     &tog 4           &none            &none            &none            &none            &none            &none            &none            &none            &none            &none
-                &hold_bt 1 0     &hold_out 0 0    &none            &none            &none            &hold_boot 0 0   &to 0            &trans           &hold_boot 0 0   &os_kp 0         &none            &none            &none            &none
-                &hold_bt 2 0     &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &hold_bt_clr 0 0
+                &none             &os_kp LG(N1)     &os_kp LG(N2)     &os_kp LG(N3)     &os_kp LG(N4)     &os_kp LG(N5)     &none             &none             &none             &none             &none             &none
+                &trans            &kp LC(LA(LS(A))) &kp LC(LA(LS(S))) &kp LC(LA(LS(D))) &os_kp LG(E)      &kp LC(LA(LS(G))) &tog 4            &hold_bt 0 0      &hold_bt 1 0      &hold_bt 2 0      &hold_out 0 0     &none
+                &trans            &kp LC(LA(LS(Z))) &kp LC(LA(LS(X))) &kp LC(LA(LS(C))) &kp LC(LA(LS(V))) &hold_boot 0 0    &to 0             &trans            &hold_boot 0 0    &os_kp 0          &none             &none             &none             &none
+                &trans            &none             &none             &none             &none             &none             &none             &none             &none             &none             &none             &hold_bt_clr 0 0
             >;
             sensor-bindings = <&inc_dec_os LC(EQUAL) LC(MINUS)>, <&vial_scroll_encoder>;
         };

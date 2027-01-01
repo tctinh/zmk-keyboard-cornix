@@ -71,6 +71,14 @@ static const struct {
     {LA(F4), LG(Q)},                 /* close: quits the app */
     {LC(LS(ESC)), LG(LA(ESC))},      /* task manager: Force Quit */
     {LG(ESC), LG(LA(ESC))},
+    {LG(D), F11},                    /* show the desktop */
+    {LG(L), LC(LG(Q))},              /* lock */
+    {LG(DOT), LC(LG(SPACE))},        /* emoji */
+    {LG(N1), LC(N1)}, /* workspaces */
+    {LG(N2), LC(N2)},
+    {LG(N3), LC(N3)},
+    {LG(N4), LC(N4)},
+    {LG(N5), LC(N5)},
 };
 
 static uint32_t for_this_computer(uint32_t key) {
