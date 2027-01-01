@@ -71,9 +71,8 @@ static const struct {
     {LA(F4), LG(Q)},                 /* close: quits the app */
     {LC(LS(ESC)), LG(LA(ESC))},      /* task manager: Force Quit */
     {LG(ESC), LG(LA(ESC))},
-    {LG(D), F11},                    /* show the desktop */
-    {LG(L), LC(LG(Q))},              /* lock */
-    {LG(DOT), LC(LG(SPACE))},        /* emoji */
+    {LC(LS(C)), LG(C)},              /* copy and paste in a terminal */
+    {LC(LS(V)), LG(V)},
     {LG(N1), LC(N1)}, /* workspaces */
     {LG(N2), LC(N2)},
     {LG(N3), LC(N3)},
