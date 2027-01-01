@@ -525,15 +525,16 @@
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
 
-        // Numbers, and their Shift versions right below. On the bottom row the Shift
-        // version is right beside: \ | [ ] { } on the left, ' " = + - _ on the right.
+        // Tap for the key, hold for its Shift version, also when auto shift is off for
+        // letters. The Shift versions of the numbers are right below them as well. Bottom
+        // row: backslash and brackets on the left, quotes and maths on the right.
         number_layer {
             display-name = "NUM";
             bindings = <
-                &kp GRAVE     &kp N1        &kp N2        &kp N3        &kp N4        &kp N5        &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
-                &trans        &kp LS(N1)    &kp LS(N2)    &kp LS(N3)    &kp LS(N4)    &kp LS(N5)    &kp LS(N6)    &kp LS(N7)    &kp LS(N8)    &kp LS(N9)    &kp LS(N0)    &kp SQT
-                &trans        &kp BSLH      &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp SQT       &kp DQT       &kp EQUAL     &kp LS(EQUAL) &kp MINUS     &kp LS(MINUS)
-                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &none         &none         &none
+                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
+                &trans               &kp LS(N1)           &kp LS(N2)           &kp LS(N3)           &kp LS(N4)           &kp LS(N5)           &kp LS(N6)           &kp LS(N7)           &kp LS(N8)           &kp LS(N9)           &kp LS(N0)           &ash LS(SQT) SQT
+                &trans               &ash LS(BSLH) BSLH   &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)         &kp LS(RBKT)         &to 0                &mkp MB3             &ash LS(SQT) SQT     &kp DQT              &ash LS(EQUAL) EQUAL &kp LS(EQUAL)        &ash LS(MINUS) MINUS &kp LS(MINUS)
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &none                &none                &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
@@ -593,19 +594,19 @@
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
 
-        // Copy of number_layer, used while AUTO or MOUSE is on. Keep both the same.
+        // Copy of number_layer, used while MOUSE is on. Keep all three the same.
         number_layer_over {
             display-name = "NUM";
             bindings = <
-                &kp GRAVE     &kp N1        &kp N2        &kp N3        &kp N4        &kp N5        &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
-                &trans        &kp LS(N1)    &kp LS(N2)    &kp LS(N3)    &kp LS(N4)    &kp LS(N5)    &kp LS(N6)    &kp LS(N7)    &kp LS(N8)    &kp LS(N9)    &kp LS(N0)    &kp SQT
-                &trans        &kp BSLH      &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp SQT       &kp DQT       &kp EQUAL     &kp LS(EQUAL) &kp MINUS     &kp LS(MINUS)
-                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &none         &none         &none
+                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
+                &trans               &kp LS(N1)           &kp LS(N2)           &kp LS(N3)           &kp LS(N4)           &kp LS(N5)           &kp LS(N6)           &kp LS(N7)           &kp LS(N8)           &kp LS(N9)           &kp LS(N0)           &ash LS(SQT) SQT
+                &trans               &ash LS(BSLH) BSLH   &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)         &kp LS(RBKT)         &to 0                &mkp MB3             &ash LS(SQT) SQT     &kp DQT              &ash LS(EQUAL) EQUAL &kp LS(EQUAL)        &ash LS(MINUS) MINUS &kp LS(MINUS)
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &none                &none                &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
 
-        // NUM with auto shift: tap for the key, hold for its shifted form.
+        // Copy of number_layer, used while AUTO is on. Keep all three the same.
         number_layer_auto {
             display-name = "NUM";
             bindings = <
