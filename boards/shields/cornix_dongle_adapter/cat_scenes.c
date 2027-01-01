@@ -4,7 +4,7 @@
  * Cat animations for the dongle screen, one per layer. They replace the bongo
  * cat while NUM, FUNC, SYM or MOUSE is active. On BASE they appear for a moment:
  * the wizard for shortcuts and held modifiers, the rocket for the arrow keys and
- * the leap for clicks.
+ * the leap for clicks. Backspace, Enter, Esc and Tab each have a short act.
  *
  * Everything is drawn into a small 8-bit mask that LVGL shows in the strip
  * between the status icons and the modifier icons.
@@ -26,7 +26,7 @@
 #define CAT_X 78
 #define CAT_Y 31
 
-enum scene { SCENE_NONE, SCENE_NUM, SCENE_FUNC, SCENE_SYM, SCENE_MOUSE, SCENE_CHARGE, SCENE_LEAVE };
+enum scene { SCENE_NONE, SCENE_NUM, SCENE_FUNC, SCENE_SYM, SCENE_MOUSE, SCENE_CHARGE, SCENE_ACT, SCENE_LEAVE };
 enum { CTRL = 0x11, SHIFT = 0x22, ALT = 0x44, GUI = 0x88 };
 enum { UP = 1, LEFT = 2, DOWN = 4, RIGHT = 8 };
 
@@ -34,6 +34,8 @@ LV_IMG_DECLARE(bongo_cat_left1);
 LV_IMG_DECLARE(bongo_cat_left2);
 LV_IMG_DECLARE(bongo_cat_right2);
 LV_IMG_DECLARE(bongo_cat_both1);
+LV_IMG_DECLARE(bongo_cat_both2);
+LV_IMG_DECLARE(bongo_cat_none);
 
 /* Sprites: '#' is drawn, 'o' hides what is behind it, '.' is see-through. */
 static const char *const mouse_a[] = {
@@ -135,6 +137,12 @@ static struct {
     const char *label;
     uint8_t show;
 } fly = {.x = 88, .y = 25};
+
+static struct {
+    uint8_t usage; /* the key being acted out */
+    uint8_t age;
+    bool back, down, paw;
+} act;
 
 /* ---- drawing, in screen coordinates ---- */
 
@@ -324,6 +332,90 @@ static void draw_charge(void) {
     }
 }
 
+/* Backspace: paws bat letters off the desk. */
+static void draw_swat(void) {
+    bongo_picture((act.age / 2 + act.paw) % 2 ? &bongo_cat_left2 : &bongo_cat_right2);
+    for (int i = 0; i < 3; i++) {
+        /* One tile after another; the later ones only while the key is held. */
+        const int f = act.age - i * 3;
+        if (f < 0 || (i && !act.down)) {
+            continue;
+        }
+        const int k = f % 9, x = 68 - k * 8, y = 34 - k * (8 - k) * 3 / 4;
+        box(x, y, x + 10, y + 10, false);
+        line(x + 3, y + 3, x + 7, y + 7);
+        line(x + 7, y + 3, x + 3, y + 7);
+    }
+}
+
+/* Enter: both paws slam the desk. */
+static void draw_slam(void) {
+    const int x = LV_MAX(30, left_edge()), drop = act.age < 2 ? 4 - act.age * 2 : 0;
+    bongo_picture(act.age < 1 ? &bongo_cat_none : &bongo_cat_both2);
+    for (int i = 0; i < 3; i++) {
+        line(x + 4, 36 + i - drop, x + 30, 36 + i - drop);
+        line(x + 28 + i, 24 - drop, x + 28 + i, 36 - drop);
+    }
+    for (int i = 0; i < 8; i++) {
+        line(x + i, 37 - i - drop, x + i, 37 + i - drop);
+    }
+    if (act.age > 0 && act.age < 4) {
+        const int d = act.age * 2;
+        line(84 - d, 51, 80 - d, 49);
+        line(78 - d, 42, 74 - d, 39);
+        line(112 + d, 30 - d, 115 + d, 27 - d);
+        line(92 - d, 32 - d, 89 - d, 29 - d);
+    }
+}
+
+/* Esc: the cat drops behind the desk and peeks out again. */
+static void draw_duck(void) {
+    static const int8_t depth[] = {4, 9, 16, 16, 9, 9, 4, 4, 4, 2};
+    const lv_image_dsc_t *img = &bongo_cat_none;
+    const int dy = depth[LV_MIN(act.age, sizeof(depth) - 1)], stride = (img->header.w + 7) / 8;
+    for (int y = 0; y < img->header.h; y++) {
+        for (int x = 0; x < img->header.w; x++) {
+            /* The desk edge runs from the top left to the bottom right. */
+            const bool above = y + dy < 12 + x * 9 / 49;
+            const bool cat = y < 12 + x * 9 / 49;
+            if (above && cat && img->data[8 + y * stride + x / 8] >> (7 - x % 8) & 1) {
+                dot(CAT_X + x, CAT_Y + y + dy, true);
+            }
+        }
+    }
+    line(CAT_X, CAT_Y + 12, CAT_X + 49, CAT_Y + 21);
+    if (act.age > 1 && act.age < 6) {
+        text("!", 98, 20, 1);
+    }
+}
+
+/* Tab: the cat dashes across. */
+static void draw_dash(void) {
+    const int x = act.back ? 110 - act.age * 22 : -14 + act.age * 22;
+    for (int i = 0; i < 3; i++) {
+        const int tail = act.back ? x + 36 + i * 3 : x - 16 - i * 3;
+        line(tail, 27 + i * 4, tail + 12, 27 + i * 4);
+    }
+    sprite(pounce, x, 25 + act.age % 2 * 2, !act.back);
+}
+
+static void draw_act(void) {
+    switch (act.usage) {
+    case 0x28:
+        draw_slam();
+        break;
+    case 0x29:
+        draw_duck();
+        break;
+    case 0x2a:
+        draw_swat();
+        break;
+    case 0x2b:
+        draw_dash();
+        break;
+    }
+}
+
 /* Sparkle around the cat while one scene takes over from another. */
 static void draw_puff(void) {
     static const int8_t rays[8][2] = {{10, 0}, {7, 5}, {0, 7}, {-7, 5},
@@ -437,6 +529,9 @@ static void render(void) {
     case SCENE_CHARGE:
         draw_charge();
         break;
+    case SCENE_ACT:
+        draw_act();
+        break;
     case SCENE_LEAVE:
         bongo_picture(&bongo_cat_both1);
         break;
@@ -480,6 +575,15 @@ static void step_base(void) {
     } else if (scene == SCENE_CHARGE) {
         if (!mods || mods_used || held > HELD_MAX) {
             show(SCENE_LEAVE);
+        }
+    } else if (scene == SCENE_ACT) {
+        act.age++;
+        if (act.down && act.usage == 0x2a) {
+            act.age = act.age < 15 ? act.age : 6; /* keep swatting */
+        } else if (linger) {
+            linger--;
+        } else {
+            show(SCENE_NONE);
         }
     } else if (scene != SCENE_NONE) {
         if (scene == SCENE_FUNC && fly.dir) {
@@ -722,6 +826,10 @@ static void shortcut_name(uint8_t usage, uint8_t with, char *out) {
         strcpy(out, "ENTER");
         return;
     }
+    if (usage == 0x2a) {
+        strcpy(out, "DEL WORD");
+        return;
+    }
     if (usage == 0x2b && with & CTRL) {
         strcpy(out, shift ? "< TAB" : "TAB >");
         return;
@@ -758,6 +866,9 @@ static void shortcut_name(uint8_t usage, uint8_t with, char *out) {
         out[n++] = c;
     }
     out[n] = 0;
+    if (usage == 0x28 || usage == 0x29) {
+        strcpy(out + n, usage == 0x28 ? "+ENT" : "+ESC");
+    }
 }
 
 static void base_key(uint8_t usage, uint8_t with, bool pressed) {
@@ -770,6 +881,9 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
         return;
     }
     if (!pressed) {
+        if (usage == act.usage) {
+            act.down = false;
+        }
         return;
     }
     if (with & ~SHIFT || usage == 0x4c || (usage == 0x28 && with)) {
@@ -780,8 +894,26 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
         render();
         return;
     }
-    /* Plain typing: straight back to the bongo cat. */
     mods_used = true;
+    if (usage >= 0x28 && usage <= 0x2b) { /* Enter, Esc, Backspace, Tab */
+        static const uint8_t frames[] = {6, 9, 6, 6};
+        act.usage = usage;
+        act.age = 0;
+        act.back = with & SHIFT;
+        act.down = true;
+        act.paw = !act.paw;
+        hunt.attack = 0;
+        fly.dir = 0;
+        visit(SCENE_ACT, frames[usage - 0x28]);
+        puff = 0; /* too short for the change-over sparkle */
+        render();
+        return;
+    }
+    /* Plain typing: straight back to the bongo cat. */
+    if (scene == SCENE_ACT) {
+        show(SCENE_NONE);
+        return;
+    }
     if (scene != SCENE_NONE && scene != SCENE_LEAVE) {
         hunt.attack = 0;
         fly.dir = 0;
