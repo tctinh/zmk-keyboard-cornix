@@ -90,6 +90,17 @@
             bindings = <&mo>, <&kp>;
         };
 
+        // Left NUM key: NUM while held, as fast as a plain layer key. Backspace when
+        // tapped; tap, then press again and hold to repeat it.
+        num_bspc: num_backspace {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            flavor = "hold-preferred";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <200>;
+            bindings = <&mo>, <&kp>;
+        };
+
         // One-shot modifiers with Win in them. Lazy: the computer sees nothing until
         // the next key, so an unused one cannot open the app menu.
         sk_win: sticky_key_win {
@@ -221,13 +232,14 @@
 
         // Combos work on every layer, except where two keys are pressed together
         // for another reason: S + D moves diagonally on MOUSE and types [] on SYM,
+        // D + F moves and clicks on MOUSE,
         // X + C and V + B type [] and {} on NUM, J + K and K + L type +- and -= on SYM,
-        // S, D and F are Alt, Ctrl and Shift on FUNC.
+        // A, S, D and F are Win, Alt, Ctrl and Shift on FUNC.
         // require-prior-idle-ms keeps combos from holding letters back in fast typing.
         combo_ctrl_tab {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
-            layers = <0 1 3 4 5 6 7 8 10>;
+            layers = <0 1 3 4 7 8 10>;
             key-positions = <15 16>;
             bindings = <&kp LC(TAB)>;
         }; // D + F -> Ctrl+Tab
@@ -390,6 +402,28 @@
             bindings = <&kp LC(W)>;
         }; // Q + Esc -> Ctrl+W
 
+        combo_quote {
+            timeout-ms = <50>;
+            layers = <0 2 3 4 5 6 9 10>;
+            key-positions = <22 36>;
+            bindings = <&kp SQT>;
+        }; // : + Up, one finger on both -> ' (with Shift: ")
+
+        combo_reopen_tab {
+            timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
+            layers = <0 1 2 3 4 5 6 7 8 9 10>;
+            key-positions = <0 12>;
+            bindings = <&kp LC(LS(T))>;
+        }; // Esc + Tab -> Ctrl+Shift+T
+
+        combo_delete_word {
+            timeout-ms = <50>;
+            layers = <0 1 2 3 4 5 6 7 8 9 10>;
+            key-positions = <11 23>;
+            bindings = <&kp LC(BSPC)>;
+        }; // Backspace + Enter -> Ctrl+Backspace. No idle time: it often follows typing.
+
         combo_mouse_mode {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
@@ -449,10 +483,10 @@
         base_layer {
             display-name = "BASE";
             bindings = <
-                &kp ESC             &kp Q               &kp W               &kp E               &kp R               &kp T                 &kp Y               &kp U               &kp I               &kp O               &kp P               &kp BSPC
-                &kp TAB             &kp A               &kp S               &kp D               &kp F               &kp G                 &kp H               &kp J               &kp K               &kp L               &colon             &kp RET
-                &kp LSHFT           &kp Z               &kp X               &kp C               &kp V               &kp B               &tog 4                &tog 5              &kp N               &kp M               &kp COMMA           &kp DOT             &mt RSHFT UP        &mt RSHFT FSLH
-                &kp LCTRL           &td_win             &td_alt             &mo 2               &mo 1               &kp SPACE             &num_space 1 SPACE         &mo 1               &mo 2               &kp LEFT            &kp DOWN            &kp RIGHT
+                &kp ESC            &kp Q              &kp W              &kp E              &kp R              &kp T              &kp Y              &kp U              &kp I              &kp O              &kp P              &kp BSPC
+                &kp TAB            &kp A              &kp S              &kp D              &kp F              &kp G              &kp H              &kp J              &kp K              &kp L              &colon             &kp RET
+                &kp LSHFT          &kp Z              &kp X              &kp C              &kp V              &kp B              &tog 4             &tog 5             &kp N              &kp M              &kp COMMA          &kp DOT            &mt RSHFT UP       &mt RSHFT FSLH
+                &kp LCTRL          &td_win            &td_alt            &mo 2              &num_bspc 1 BSPC   &kp SPACE          &num_space 1 SPACE &mo 1              &mo 2              &kp LEFT           &kp DOWN           &kp RIGHT
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
@@ -460,10 +494,10 @@
         number_layer {
             display-name = "NUM";
             bindings = <
-                &kp GRAVE           &kp N1              &kp N2              &kp N3              &kp N4              &kp N5                &kp N6              &kp N7              &kp N8              &kp N9              &kp N0              &kp DEL
-                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &kp SQT
-                &trans               &none               &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &none               &none
-                &trans               &trans               &trans               &trans              &trans              &trans                &trans              &trans              &trans              &none               &none               &none
+                &kp GRAVE     &kp N1        &kp N2        &kp N3        &kp N4        &kp N5        &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
+                &trans        &kp LS(N1)    &kp LS(N2)    &kp LS(N3)    &kp LS(N4)    &kp LS(N5)    &kp LS(N6)    &kp LS(N7)    &kp LS(N8)    &kp LS(N9)    &kp LS(N0)    &kp SQT
+                &trans        &none         &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp LS(MINUS) &kp LS(EQUAL) &kp MINUS     &kp EQUAL     &kp DQT       &kp BSLH
+                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &none         &none         &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
@@ -471,10 +505,10 @@
         function_layer {
             display-name = "FUNC";
             bindings = <
-                &kp LS(GRAVE)       &kp F1              &kp F2              &kp F3              &kp F4              &kp F5                &kp F6              &kp F7              &kp F8              &kp F9              &kp F10             &kp HOME
-                &none               &none               &kp LALT               &kp LCTRL               &kp LSHFT               &none                 &kp LEFT            &kp DOWN            &kp UP              &kp RIGHT           &none               &kp PG_UP
-                &trans              &none               &none               &none               &none               &none               &to 0                 &mkp MB3            &none               &none               &kp F11             &kp F12             &none               &kp PG_DN
-                &trans              &trans              &trans              &trans              &trans              &trans                &trans              &trans              &trans              &kp END             &none               &none
+                &kp LS(GRAVE) &kp F1        &kp F2        &kp F3        &kp F4        &kp F5        &kp F6        &kp F7        &kp F8        &kp F9        &kp F10       &kp F11
+                &trans        &kp LGUI      &kp LALT      &kp LCTRL     &kp LSHFT     &none         &kp LEFT      &kp DOWN      &kp UP        &kp RIGHT     &none         &kp F12
+                &trans        &kp C_PREV    &kp C_PP      &kp C_NEXT    &kp C_MUTE    &none         &to 0         &mkp MB3      &kp HOME      &kp PG_DN     &kp PG_UP     &kp END       &none         &none
+                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
@@ -482,10 +516,10 @@
         symbol_bt_layer {
             display-name = "SYM";
             bindings = <
-                &kp LS(GRAVE)       &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &kp DEL
-                &bt BT_SEL 0        &kp LS(SEMI)        &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)          &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &kp LS(SQT)         &kp LS(BSLH)
-                &bt BT_SEL 1        &out OUT_TOG               &none               &none               &none               &hold_boot 0 0         &to 0                 &mkp MB3            &hold_boot 0 0         &none               &kp LS(COMMA)       &kp LS(DOT)         &none               &kp LS(FSLH)
-                &bt BT_SEL 2        &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &hold_bt_clr 0 0
+                &kp LS(GRAVE)    &kp LS(N1)       &kp LS(N2)       &kp LS(N3)       &kp LS(N4)       &kp LS(N5)       &kp LS(N6)       &kp LS(N7)       &kp LS(N8)       &kp LS(N9)       &kp LS(N0)       &kp DEL
+                &bt BT_SEL 0     &kp LS(SEMI)     &kp LBKT         &kp RBKT         &kp LS(LBKT)     &kp LS(RBKT)     &kp LS(MINUS)    &kp LS(EQUAL)    &kp MINUS        &kp EQUAL        &kp LS(SQT)      &kp LS(BSLH)
+                &bt BT_SEL 1     &out OUT_TOG     &none            &none            &none            &hold_boot 0 0   &to 0            &mkp MB3         &hold_boot 0 0   &none            &kp LS(COMMA)    &kp LS(DOT)      &none            &kp LS(FSLH)
+                &bt BT_SEL 2     &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &hold_bt_clr 0 0
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
@@ -493,10 +527,10 @@
         auto_shift_layer {
             display-name = "BASE";
             bindings = <
-                &trans                 &ash LS(Q) Q           &ash LS(W) W           &ash LS(E) E           &ash LS(R) R           &ash LS(T) T           &ash LS(Y) Y           &ash LS(U) U           &ash LS(I) I           &ash LS(O) O           &ash LS(P) P           &trans
-                &trans                 &ash LS(A) A           &ash LS(S) S           &ash LS(D) D           &ash LS(F) F           &ash LS(G) G           &ash LS(H) H           &ash LS(J) J           &ash LS(K) K           &ash LS(L) L           &ash_colon SEMI 0       &trans
-                &trans                 &ash LS(Z) Z           &ash LS(X) X           &ash LS(C) C           &ash LS(V) V           &ash LS(B) B           &tog 4                 &trans                 &ash LS(N) N           &ash LS(M) M           &ash LS(COMMA) COMMA   &ash LS(DOT) DOT       &trans                 &ash LS(FSLH) FSLH
-                &trans                 &trans                 &trans                 &mo 9                  &mo 7                  &trans                 &num_space 7 SPACE            &mo 7                  &mo 9                  &trans                 &trans                 &trans
+                &trans               &ash LS(Q) Q         &ash LS(W) W         &ash LS(E) E         &ash LS(R) R         &ash LS(T) T         &ash LS(Y) Y         &ash LS(U) U         &ash LS(I) I         &ash LS(O) O         &ash LS(P) P         &trans
+                &trans               &ash LS(A) A         &ash LS(S) S         &ash LS(D) D         &ash LS(F) F         &ash LS(G) G         &ash LS(H) H         &ash LS(J) J         &ash LS(K) K         &ash LS(L) L         &ash_colon SEMI 0    &trans
+                &trans               &ash LS(Z) Z         &ash LS(X) X         &ash LS(C) C         &ash LS(V) V         &ash LS(B) B         &tog 4               &trans               &ash LS(N) N         &ash LS(M) M         &ash LS(COMMA) COMMA &ash LS(DOT) DOT     &trans               &ash LS(FSLH) FSLH
+                &trans               &trans               &trans               &mo 9                &num_bspc 7 BSPC     &trans               &num_space 7 SPACE   &mo 7                &mo 9                &trans               &trans               &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
@@ -504,10 +538,10 @@
         mouse_layer {
             display-name = "MOUSE";
             bindings = <
-                &trans               &trans               &mmv MOVE_UP         &trans               &trans               &trans               &trans               &mkp MB4               &mkp MB5               &trans               &trans               &trans
-                &trans               &mmv MOVE_LEFT       &mmv MOVE_DOWN       &mmv MOVE_RIGHT      &trans               &trans               &mkp MB3             &mkp MB1             &mkp MB2             &trans               &trans               &trans
-                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &tog 5               &kp PG_UP            &kp PG_DN            &msc MOVE_Y(20)      &msc MOVE_Y(-20)     &trans               &trans
-                &trans               &trans               &trans               &mo 9                &mo 7                &lt 6 SPACE          &lt 6 SPACE          &mo 7                &mo 9                &trans               &trans               &trans
+                &trans              &trans              &mmv MOVE_UP        &trans              &trans              &trans              &trans              &mkp MB4            &mkp MB5            &trans              &trans              &trans
+                &trans              &mmv MOVE_LEFT      &mmv MOVE_DOWN      &mmv MOVE_RIGHT     &mkp MB1            &mkp MB2            &mkp MB3            &mkp MB1            &mkp MB2            &trans              &trans              &trans
+                &trans              &trans              &trans              &trans              &trans              &trans              &trans              &tog 5              &kp PG_UP           &kp PG_DN           &msc MOVE_Y(20)     &msc MOVE_Y(-20)    &trans              &trans
+                &trans              &trans              &trans              &mo 9               &num_bspc 7 BSPC    &lt 6 SPACE         &lt 6 SPACE         &mo 7               &mo 9               &trans              &trans              &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
@@ -515,10 +549,10 @@
         mouse_slow_layer {
             display-name = "SLOW";
             bindings = <
-                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
-                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
-                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
-                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
+                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
@@ -527,10 +561,10 @@
         number_layer_over {
             display-name = "NUM";
             bindings = <
-                &kp GRAVE           &kp N1              &kp N2              &kp N3              &kp N4              &kp N5                &kp N6              &kp N7              &kp N8              &kp N9              &kp N0              &kp DEL
-                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &kp SQT
-                &trans               &none               &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &none               &none
-                &trans               &trans               &trans               &trans              &trans              &trans                &trans              &trans              &trans              &none               &none               &none
+                &kp GRAVE     &kp N1        &kp N2        &kp N3        &kp N4        &kp N5        &kp N6        &kp N7        &kp N8        &kp N9        &kp N0        &kp DEL
+                &trans        &kp LS(N1)    &kp LS(N2)    &kp LS(N3)    &kp LS(N4)    &kp LS(N5)    &kp LS(N6)    &kp LS(N7)    &kp LS(N8)    &kp LS(N9)    &kp LS(N0)    &kp SQT
+                &trans        &none         &kp LBKT      &kp RBKT      &kp LS(LBKT)  &kp LS(RBKT)  &to 0         &mkp MB3      &kp LS(MINUS) &kp LS(EQUAL) &kp MINUS     &kp EQUAL     &kp DQT       &kp BSLH
+                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &none         &none         &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
@@ -539,10 +573,10 @@
         number_layer_auto {
             display-name = "NUM";
             bindings = <
-                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5         &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
-                &trans               &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &ash LS(SQT) SQT
-                &trans               &none               &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)        &kp LS(RBKT)        &to 0                 &mkp MB3            &kp LS(MINUS)       &kp LS(EQUAL)       &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &none               &none
-                &trans               &trans               &trans               &trans              &trans              &trans                &trans              &trans              &trans              &none               &none               &none
+                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
+                &trans               &kp LS(N1)           &kp LS(N2)           &kp LS(N3)           &kp LS(N4)           &kp LS(N5)           &kp LS(N6)           &kp LS(N7)           &kp LS(N8)           &kp LS(N9)           &kp LS(N0)           &ash LS(SQT) SQT
+                &trans               &none                &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &kp LS(LBKT)         &kp LS(RBKT)         &to 0                &mkp MB3             &kp LS(MINUS)        &kp LS(EQUAL)        &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &kp DQT              &ash LS(BSLH) BSLH
+                &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &none                &none                &none
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
@@ -551,10 +585,10 @@
         function_layer_over {
             display-name = "FUNC";
             bindings = <
-                &kp LS(GRAVE)       &kp F1              &kp F2              &kp F3              &kp F4              &kp F5                &kp F6              &kp F7              &kp F8              &kp F9              &kp F10             &kp HOME
-                &none               &none               &kp LALT               &kp LCTRL               &kp LSHFT               &none                 &kp LEFT            &kp DOWN            &kp UP              &kp RIGHT           &none               &kp PG_UP
-                &trans              &none               &none               &none               &none               &none               &to 0                 &mkp MB3            &none               &none               &kp F11             &kp F12             &none               &kp PG_DN
-                &trans              &trans              &trans              &trans              &trans              &trans                &trans              &trans              &trans              &kp END             &none               &none
+                &kp LS(GRAVE) &kp F1        &kp F2        &kp F3        &kp F4        &kp F5        &kp F6        &kp F7        &kp F8        &kp F9        &kp F10       &kp F11
+                &trans        &kp LGUI      &kp LALT      &kp LCTRL     &kp LSHFT     &none         &kp LEFT      &kp DOWN      &kp UP        &kp RIGHT     &none         &kp F12
+                &trans        &kp C_PREV    &kp C_PP      &kp C_NEXT    &kp C_MUTE    &none         &to 0         &mkp MB3      &kp HOME      &kp PG_DN     &kp PG_UP     &kp END       &none         &none
+                &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans        &trans
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };
@@ -563,10 +597,10 @@
         symbol_bt_layer_over {
             display-name = "SYM";
             bindings = <
-                &kp LS(GRAVE)       &kp LS(N1)          &kp LS(N2)          &kp LS(N3)          &kp LS(N4)          &kp LS(N5)            &kp LS(N6)          &kp LS(N7)          &kp LS(N8)          &kp LS(N9)          &kp LS(N0)          &kp DEL
-                &bt BT_SEL 0        &kp LS(SEMI)        &kp LBKT            &kp RBKT            &kp LS(LBKT)        &kp LS(RBKT)          &kp LS(MINUS)       &kp LS(EQUAL)       &kp MINUS           &kp EQUAL           &kp LS(SQT)         &kp LS(BSLH)
-                &bt BT_SEL 1        &out OUT_TOG               &none               &none               &none               &hold_boot 0 0         &to 0                 &mkp MB3            &hold_boot 0 0         &none               &kp LS(COMMA)       &kp LS(DOT)         &none               &kp LS(FSLH)
-                &bt BT_SEL 2        &none               &none               &none               &none               &none                 &none               &none               &none               &none               &none               &hold_bt_clr 0 0
+                &kp LS(GRAVE)    &kp LS(N1)       &kp LS(N2)       &kp LS(N3)       &kp LS(N4)       &kp LS(N5)       &kp LS(N6)       &kp LS(N7)       &kp LS(N8)       &kp LS(N9)       &kp LS(N0)       &kp DEL
+                &bt BT_SEL 0     &kp LS(SEMI)     &kp LBKT         &kp RBKT         &kp LS(LBKT)     &kp LS(RBKT)     &kp LS(MINUS)    &kp LS(EQUAL)    &kp MINUS        &kp EQUAL        &kp LS(SQT)      &kp LS(BSLH)
+                &bt BT_SEL 1     &out OUT_TOG     &none            &none            &none            &hold_boot 0 0   &to 0            &mkp MB3         &hold_boot 0 0   &none            &kp LS(COMMA)    &kp LS(DOT)      &none            &kp LS(FSLH)
+                &bt BT_SEL 2     &none            &none            &none            &none            &none            &none            &none            &none            &none            &none            &hold_bt_clr 0 0
             >;
             sensor-bindings = <&inc_dec_kp C_VOL_DN C_VOL_UP>, <&vial_scroll_encoder>;
         };

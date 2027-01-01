@@ -34,6 +34,7 @@ enum { UP = 1, LEFT = 2, DOWN = 4, RIGHT = 8 };
 
 LV_IMG_DECLARE(bongo_cat_left1);
 LV_IMG_DECLARE(bongo_cat_left2);
+LV_IMG_DECLARE(bongo_cat_right1);
 LV_IMG_DECLARE(bongo_cat_right2);
 LV_IMG_DECLARE(bongo_cat_both1);
 LV_IMG_DECLARE(bongo_cat_both2);
@@ -74,6 +75,10 @@ static const char *const pounce[] = {
 static const char *const glasses[] = {
     "ooooooooooooooo", "o#####ooooooooo", "o#ooo#oo#####oo", "o#o#o####ooo#oo",
     "o#ooo#oo#o#o#oo", "o#####oo#ooo#oo", "oooooooo#####oo", NULL};
+/* A letter that is being deleted. */
+static const char *const crossed[] = {
+    "###########", "#ooooooooo#", "#ooooooooo#", "#oo#ooo#oo#", "#ooo#o#ooo#", "#oooo#oooo#",
+    "#ooo#o#ooo#", "#oo#ooo#oo#", "#ooooooooo#", "#ooooooooo#", "###########", NULL};
 /* Paper plane, flying left. */
 static const char *const plane[] = {
     "............###", ".........###oo#", "......###ooo##.", "...###oooo##o#.", "###ooooo##oo#..",
@@ -89,7 +94,6 @@ static const char *const rocket[] = {
 static const char *const flame_a[] = {"....##", "..##o#", "##ooo#", "..##o#", "....##", NULL};
 static const char *const flame_b[] = {"......", "...###", ".##oo#", "...###", "......", NULL};
 static const char *const star_a[] = {"..#..", "..#..", "#####", "..#..", "..#..", NULL};
-static const char *const star_b[] = {"#...#", ".#.#.", "..#..", ".#.#.", "#...#", NULL};
 
 static struct {
     uint8_t lum, alpha;
@@ -163,6 +167,15 @@ static struct {
     uint8_t age;
     bool back, down, paw;
 } act;
+
+/* Paper planes and deleted letters in the air, one for each press. */
+#define THROWN 8
+#define FLIGHT_FRAMES 9
+static struct {
+    uint8_t usage; /* the key that threw it, 0 when free */
+    uint8_t age;
+    uint8_t lane; /* lower or higher, so that quick ones do not cover each other */
+} thrown[THROWN];
 
 /* ---- drawing, in screen coordinates ---- */
 
@@ -489,15 +502,26 @@ static void step_hunt(void) {
 
 #define SPELL_FRAMES 22
 
+/* The cat holds its wand up in the raised paw, clear of the desk, and swings it
+ * forward to cast. tx, ty is the middle of the star at the tip. */
 static void draw_wizard(bool cast, int *tx, int *ty) {
-    *tx = cast ? 76 : 72;
-    *ty = cast ? 28 : 40;
-    bongo_picture(cast ? &bongo_cat_left1 : &bongo_cat_both1);
+    /* 'o' keeps the stick and the background away from the star. */
+    static const char *const star[] = {"...o#o...", "...o#o...", "..oo#oo..", "ooo###ooo", "#########",
+                                       "ooo###ooo", "..oo#oo..", "...o#o...", "...o#o...", "...ooo...",
+                                       NULL};
+    *tx = cast ? 77 : 82;
+    *ty = cast ? 32 : 26;
+    bongo_picture(&bongo_cat_right1);
     bongo_hat(0);
-    for (int i = 0; i < 2; i++) {
-        line(91, 46 + i, *tx + (cast ? 3 : 4), *ty + (cast ? 4 : 2) + i);
+    line(90, 43, *tx + 1, *ty + 2);
+    line(91, 43, cast ? 86 : 88, cast ? 39 : 37); /* thicker where it is held */
+    sprite(star, *tx - 4, *ty - 4, false);
+    if (tick % 4 < 2) { /* glitter */
+        dot(*tx - 3, *ty - 3, true);
+        dot(*tx + 3, *ty - 3, true);
+        dot(*tx - 3, *ty + 3, true);
+        dot(*tx + 3, *ty + 3, true);
     }
-    sprite(tick % 2 && cast ? star_b : star_a, *tx, *ty, false);
 }
 
 static void draw_spell(void) {
@@ -505,7 +529,7 @@ static void draw_spell(void) {
     int tx, ty;
 
     draw_stars(true);
-    draw_wizard(n && spell.age < 3, &tx, &ty);
+    draw_wizard(n && spell.age < 2, &tx, &ty);
     if (!n) {
         return;
     }
@@ -524,7 +548,7 @@ static void draw_spell(void) {
     if (spell.age < 6) {
         static const int8_t sparks[6][2] = {{9, 2}, {4, 8}, {-5, 7}, {-9, -1}, {-3, -7}, {6, -6}};
         for (int i = tick % 2; i < 6; i += 2) {
-            dot(tx + 2 + sparks[i][0], ty + 2 + sparks[i][1], true);
+            dot(tx + sparks[i][0], ty + sparks[i][1], true);
         }
     }
 }
@@ -540,35 +564,89 @@ static void draw_charge(void) {
     int tx, ty, n = 0;
 
     draw_stars(true);
-    draw_wizard(true, &tx, &ty);
+    draw_wizard(false, &tx, &ty);
     for (int i = 0; i < 4; i++) {
         if (!(mods & names[i].mask)) {
             continue;
         }
         const int8_t *at = ring[(tick + n * 2) % 8];
-        box(tx + 2 + at[0], ty + 2 + at[1], tx + 3 + at[0], ty + 3 + at[1], true);
+        box(tx + at[0], ty + at[1], tx + 1 + at[0], ty + 1 + at[1], true);
         /* Two columns; above the lock label there is room for just two rows of text. */
         text(names[i].name, n % 2 ? 37 : 3, n < 2 ? 19 : 27, 1);
         n++;
     }
 }
 
-/* Backspace: paws bat letters off the desk. */
+static void throw_one(uint8_t usage) {
+    static uint8_t count;
+    int slot = 0;
+    for (int i = 0; i < THROWN; i++) { /* a free one, or else the oldest */
+        if (!thrown[i].usage) {
+            slot = i;
+            break;
+        }
+        if (thrown[i].age > thrown[slot].age) {
+            slot = i;
+        }
+    }
+    thrown[slot].usage = usage;
+    thrown[slot].age = 0;
+    thrown[slot].lane = count++ % 3;
+}
+
+static bool step_thrown(void) {
+    bool any = false;
+    for (int i = 0; i < THROWN; i++) {
+        if (thrown[i].usage) {
+            any = true;
+            if (++thrown[i].age >= FLIGHT_FRAMES) {
+                thrown[i].usage = 0; /* this frame still wipes it off */
+            }
+        }
+    }
+    return any;
+}
+
+static void thrown_at(int i, int age, int *x, int *y) {
+    static const int8_t glide[FLIGHT_FRAMES][2] = {{66, 37}, {57, 33}, {47, 28},
+                                                   {36, 24}, {24, 21}, {11, 20},
+                                                   {-3, 20}, {-18, 21}, {-33, 22}};
+    if (thrown[i].usage == 0x28) {
+        *x = glide[age][0];
+        *y = glide[age][1];
+    } else { /* letters go up and come down again */
+        *x = 68 - age * 10;
+        *y = 34 - age * (8 - age) * 3 / 4;
+    }
+    *y += thrown[i].lane * 4;
+}
+
+static void draw_thrown(void) {
+    int x, y;
+    for (int i = 0; i < THROWN; i++) {
+        if (!thrown[i].usage) {
+            continue;
+        }
+        for (int age = LV_MAX(thrown[i].age - 3, 0); age < thrown[i].age; age++) { /* trail */
+            thrown_at(i, age, &x, &y);
+            dot(x + 14, y + 5, true);
+            dot(x + 18, y + 7, true);
+        }
+        thrown_at(i, thrown[i].age, &x, &y);
+        if (thrown[i].usage == 0x28) {
+            sprite(plane, x, y, false);
+        } else {
+            sprite(crossed, x, y, false);
+        }
+    }
+}
+
+/* Backspace: the paws take turns swatting letters away. */
 static void draw_swat(void) {
     draw_stars(true);
     bongo_picture((act.age / 2 + act.paw) % 2 ? &bongo_cat_left2 : &bongo_cat_right2);
     bongo_hat(0);
-    for (int i = 0; i < 3; i++) {
-        /* One tile after another; the later ones only while the key is held. */
-        const int f = act.age - i * 3;
-        if (f < 0 || (i && !act.down)) {
-            continue;
-        }
-        const int k = f % 9, x = 68 - k * 8, y = 34 - k * (8 - k) * 3 / 4;
-        box(x, y, x + 10, y + 10, false);
-        line(x + 3, y + 3, x + 7, y + 7);
-        line(x + 7, y + 3, x + 3, y + 7);
-    }
+    draw_thrown();
 }
 
 /* Both paws hit the desk: sparks fly off at once, then dust drifts away. */
@@ -592,10 +670,6 @@ static void draw_slam(int age) {
 
 /* Enter: both paws slam the desk and send off a paper plane. */
 static void draw_send(void) {
-    static const int8_t path[][2] = {{66, 37}, {57, 33}, {47, 28}, {36, 24},
-                                     {24, 21}, {11, 20}, {-3, 20}, {-18, 21}};
-    const int last = sizeof(path) / sizeof(path[0]) - 1, now = LV_MIN(act.age, last);
-
     draw_stars(true);
     if (act.age < 3) {
         draw_slam(act.age);
@@ -603,12 +677,7 @@ static void draw_send(void) {
         bongo_picture(&bongo_cat_none);
         bongo_hat(0);
     }
-    for (int i = LV_MAX(now - 4, 0); i < now; i++) { /* trail */
-        for (int k = 0; k < 2; k++) {
-            dot(path[i][0] + 15 + k * 5, path[i][1] + 6 + k * (i < 3 ? 2 : 1), true);
-        }
-    }
-    sprite(plane, path[now][0], path[now][1], false);
+    draw_thrown();
 }
 
 /* The cat moved down behind the desk, or up off it. */
@@ -798,6 +867,7 @@ static void render(void) {
     case SCENE_NONE:
         draw_stars(true);
         bongo_hat(0); /* on top of the animated bongo cat */
+        draw_thrown(); /* still in the air after typing went on */
         lv_obj_invalidate(strip);
         return;
     }
@@ -840,6 +910,9 @@ static void step_base(void) {
         act.age++;
         if (act.down && act.usage == 0x2a) {
             act.age = act.age < 15 ? act.age : 6; /* keep swatting */
+            if (act.age % 3 == 0) {
+                throw_one(0x2a);
+            }
         } else if (linger) {
             linger--;
         } else {
@@ -865,6 +938,7 @@ static void on_frame(lv_timer_t *t) {
     tick++;
     step_hunt();
     step_fly();
+    const bool flying = step_thrown();
     if (spell.text[0] && ++spell.age > SPELL_FRAMES) {
         spell.text[0] = 0;
     }
@@ -883,7 +957,7 @@ static void on_frame(lv_timer_t *t) {
         step_stars(0, hunt.scroll_up ? 1 : -1);
     } else {
         step_stars(0, 0);
-        if (scene == SCENE_NONE && !sky.rush && tick % 4) {
+        if (scene == SCENE_NONE && !sky.rush && tick % 4 && !flying) {
             return; /* on BASE, redraw only when the stars move */
         }
     }
@@ -1203,6 +1277,9 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
         act.back = with & SHIFT;
         act.down = true;
         act.paw = !act.paw;
+        if (usage == 0x28 || usage == 0x2a) {
+            throw_one(usage);
+        }
         hunt.attack = 0;
         fly.dir = 0;
         visit(SCENE_ACT, frames[usage - 0x28]);
