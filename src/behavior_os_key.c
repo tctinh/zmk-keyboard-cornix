@@ -11,6 +11,8 @@
 
 #include <drivers/behavior.h>
 
+#include <dt-bindings/zmk/keys.h>
+
 #include <zmk/behavior.h>
 #include <zmk/endpoints.h>
 #include <zmk/event_manager.h>
@@ -59,9 +61,26 @@ static K_WORK_DELAYABLE_DEFINE(save_work, save);
 
 #endif
 
+/* Shortcuts that are more than another modifier on a Mac. */
+static const struct {
+    uint32_t key;
+    uint32_t mac;
+} mac_keys[] = {
+    {LG(E), LG(LA(SPACE))},          /* files: a Finder window */
+    {LG(LS(S)), LG(LS(N4))},         /* screenshot of an area */
+    {LA(F4), LG(Q)},                 /* close: quits the app */
+    {LC(LS(ESC)), LG(LA(ESC))},      /* task manager: Force Quit */
+    {LG(ESC), LG(LA(ESC))},
+};
+
 static uint32_t for_this_computer(uint32_t key) {
     if (!cornix_os_is_mac()) {
         return key;
+    }
+    for (int i = 0; i < ARRAY_SIZE(mac_keys); i++) {
+        if (mac_keys[i].key == key) {
+            return mac_keys[i].mac;
+        }
     }
     if (STRIP_MODS(key) == ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_LEFTALT)) {
         return ZMK_HID_USAGE(HID_USAGE_KEY, HID_USAGE_KEY_KEYBOARD_LEFT_GUI);

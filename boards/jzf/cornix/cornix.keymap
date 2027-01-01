@@ -54,6 +54,7 @@
 
 &sl {
     release-after-ms = <2000>;
+    ignore-modifiers; // a modifier after the layer key does not use it up
 };
 
 &inc_dec_kp {
@@ -236,6 +237,41 @@
             bindings = <&out OUT_TOG>;
         };
 
+        // Windows opens its task manager with the first, KDE with the second. Each ignores
+        // the other one.
+        task_manager: task_manager {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Task Manager";
+            tap-ms = <20>;
+            wait-ms = <20>;
+            bindings = <&macro_tap &os_kp LC(LS(ESC)) &os_kp LG(ESC)>;
+        };
+
+        // A layer and modifiers together: for the next key after a tap, or for as long as
+        // the keys are held. These use the copies of NUM and FUNC that lie on top.
+        num_once: layer_once_num {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            display-name = "NUM + Modifier";
+            tap-ms = <0>;
+            wait-ms = <0>;
+            bindings = <&macro_press &sl 6>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>,
+                       <&macro_pause_for_release>,
+                       <&macro_release &sl 6>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>;
+        };
+
+        func_once: layer_once_func {
+            compatible = "zmk,behavior-macro-one-param";
+            #binding-cells = <1>;
+            display-name = "FUNC + Modifier";
+            tap-ms = <0>;
+            wait-ms = <0>;
+            bindings = <&macro_press &sl 7>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>,
+                       <&macro_pause_for_release>,
+                       <&macro_release &sl 7>, <&macro_param_1to1>, <&sk_win MACRO_PLACEHOLDER>;
+        };
+
         // Alt stays down until the keys are let go.
         switch_window: switch_window {
             compatible = "zmk,behavior-macro";
@@ -252,13 +288,13 @@
     combos {
         compatible = "zmk,combos";
 
-        // The mouse clicks leave out NUM, where J, K and L type symbols, and SYS. Those with
-        // the left hand leave out FUNC, where these keys open apps.
+        // Combos work on every layer. Only the mouse clicks leave out NUM, where J, K and L
+        // type symbols, and SYS.
         // require-prior-idle-ms keeps combos from holding letters back in fast typing.
         combo_copy {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
-            layers = <0 1 3 4 5 6 8>;
+            layers = <0 1 2 3 4 5 6 7 8>;
             key-positions = <26 27>;
             bindings = <&os_kp LC(C)>;
         }; // X + C -> copy
@@ -266,7 +302,7 @@
         combo_paste {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
-            layers = <0 1 3 4 5 6 8>;
+            layers = <0 1 2 3 4 5 6 7 8>;
             key-positions = <27 28>;
             bindings = <&os_kp LC(V)>;
         }; // C + V -> paste
@@ -274,7 +310,7 @@
         combo_new_line {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
-            layers = <0 1 3 4 5 6 8>;
+            layers = <0 1 2 3 4 5 6 7 8>;
             key-positions = <28 29>;
             bindings = <&kp RS(RET)>;
         }; // V + B -> Shift+Enter
@@ -282,7 +318,7 @@
         combo_alt_tab {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
-            layers = <0 1 3 4 5 6 8>;
+            layers = <0 1 2 3 4 5 6 7 8>;
             key-positions = <12 13>;
             slow-release;
             bindings = <&switch_window>;
@@ -365,6 +401,160 @@
             bindings = <&sk LA(LSHFT)>;
         };
 
+        // NUM or FUNC pressed together with modifiers: all of it applies to the next key.
+        // Shift + NUM is left out: that is Shift + Backspace, and holding a number is Shift.
+        combo_num_ctrl {
+            timeout-ms = <40>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 42>;
+            bindings = <&num_once LCTRL>;
+        };
+
+        combo_num_win {
+            timeout-ms = <40>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <39 42>;
+            bindings = <&num_once LGUI>;
+        };
+
+        combo_num_alt {
+            timeout-ms = <40>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <40 42>;
+            bindings = <&num_once LALT>;
+        };
+
+        combo_num_ctrl_win {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 39 42>;
+            bindings = <&num_once LC(LGUI)>;
+        };
+
+        combo_num_ctrl_alt {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 40 42>;
+            bindings = <&num_once LC(LALT)>;
+        };
+
+        combo_num_ctrl_shift {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 24 42>;
+            bindings = <&num_once LC(LSHFT)>;
+        };
+
+        combo_num_win_alt {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <39 40 42>;
+            bindings = <&num_once LG(LALT)>;
+        };
+
+        combo_num_win_shift {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <39 24 42>;
+            bindings = <&num_once LG(LSHFT)>;
+        };
+
+        combo_num_alt_shift {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <40 24 42>;
+            bindings = <&num_once LA(LSHFT)>;
+        };
+
+        combo_func_ctrl {
+            timeout-ms = <40>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 41>;
+            bindings = <&func_once LCTRL>;
+        };
+
+        combo_func_win {
+            timeout-ms = <40>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <39 41>;
+            bindings = <&func_once LGUI>;
+        };
+
+        combo_func_alt {
+            timeout-ms = <40>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <40 41>;
+            bindings = <&func_once LALT>;
+        };
+
+        combo_func_shift {
+            timeout-ms = <40>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <24 41>;
+            bindings = <&func_once LSHFT>;
+        };
+
+        combo_func_ctrl_win {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 39 41>;
+            bindings = <&func_once LC(LGUI)>;
+        };
+
+        combo_func_ctrl_alt {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 40 41>;
+            bindings = <&func_once LC(LALT)>;
+        };
+
+        combo_func_ctrl_shift {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <38 24 41>;
+            bindings = <&func_once LC(LSHFT)>;
+        };
+
+        combo_func_win_alt {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <39 40 41>;
+            bindings = <&func_once LG(LALT)>;
+        };
+
+        combo_func_win_shift {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <39 24 41>;
+            bindings = <&func_once LG(LSHFT)>;
+        };
+
+        combo_func_alt_shift {
+            timeout-ms = <80>;
+            slow-release;
+            layers = <0 1 2 4 5 6 7>;
+            key-positions = <40 24 41>;
+            bindings = <&func_once LA(LSHFT)>;
+        };
+
         combo_quote {
             timeout-ms = <50>;
             layers = <0 1 2 3 4 5 6 7 8>;
@@ -417,15 +607,14 @@
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
 
-        // Left hand: Win + 1 to 8 open the apps pinned to the taskbar, in reading order
-        // A S D G Z X C V, and F opens the file manager.
+        // S screenshot of an area, F files, X close window, M task manager (monitor).
         function_layer {
             display-name = "FUNC";
             bindings = <
-                &trans       &kp F1       &kp F2       &kp F3       &kp F4       &kp F5       &kp F6       &kp F7       &kp F8       &kp F9       &kp F10      &kp F11
-                &trans       &kp LG(N1)   &kp LG(N2)   &kp LG(N3)   &kp LG(E)    &kp LG(N4)   &kp HOME     &kp PG_DN    &kp PG_UP    &kp END      &kp PSCRN    &kp F12
-                &trans       &kp LG(N5)   &kp LG(N6)   &kp LG(N7)   &kp LG(N8)   &none        &to 0        &kp C_MUTE   &kp C_BRI_DN &kp C_BRI_UP &none        &none        &kp C_PP     &kp INS
-                &trans       &trans       &trans       &trans       &trans       &trans       &trans       &trans       &trans       &kp C_PREV   &kp C_STOP   &kp C_NEXT
+                &trans           &kp F1           &kp F2           &kp F3           &kp F4           &kp F5           &kp F6           &kp F7           &kp F8           &kp F9           &kp F10          &kp F11
+                &trans           &none            &os_kp LG(LS(S)) &none            &os_kp LG(E)     &kp C_BRI_UP     &kp HOME         &kp PG_DN        &kp PG_UP        &kp END          &kp PSCRN        &kp F12
+                &trans           &none            &os_kp LA(F4)    &none            &none            &kp C_BRI_DN     &to 0            &kp C_MUTE       &none            &task_manager    &none            &none            &kp C_PP         &kp INS
+                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp C_PREV       &kp C_STOP       &kp C_NEXT
             >;
             sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&inc_dec_kp C_VOL_DN C_VOL_UP>;
         };
@@ -479,10 +668,10 @@
         function_layer_over {
             display-name = "FUNC";
             bindings = <
-                &trans       &kp F1       &kp F2       &kp F3       &kp F4       &kp F5       &kp F6       &kp F7       &kp F8       &kp F9       &kp F10      &kp F11
-                &trans       &kp LG(N1)   &kp LG(N2)   &kp LG(N3)   &kp LG(E)    &kp LG(N4)   &kp HOME     &kp PG_DN    &kp PG_UP    &kp END      &kp PSCRN    &kp F12
-                &trans       &kp LG(N5)   &kp LG(N6)   &kp LG(N7)   &kp LG(N8)   &none        &to 0        &kp C_MUTE   &kp C_BRI_DN &kp C_BRI_UP &none        &none        &kp C_PP     &kp INS
-                &trans       &trans       &trans       &trans       &trans       &trans       &trans       &trans       &trans       &kp C_PREV   &kp C_STOP   &kp C_NEXT
+                &trans           &kp F1           &kp F2           &kp F3           &kp F4           &kp F5           &kp F6           &kp F7           &kp F8           &kp F9           &kp F10          &kp F11
+                &trans           &none            &os_kp LG(LS(S)) &none            &os_kp LG(E)     &kp C_BRI_UP     &kp HOME         &kp PG_DN        &kp PG_UP        &kp END          &kp PSCRN        &kp F12
+                &trans           &none            &os_kp LA(F4)    &none            &none            &kp C_BRI_DN     &to 0            &kp C_MUTE       &none            &task_manager    &none            &none            &kp C_PP         &kp INS
+                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp C_PREV       &kp C_STOP       &kp C_NEXT
             >;
             sensor-bindings = <&inc_dec_os LC(LS(Z)) LC(Z)>, <&inc_dec_kp C_VOL_DN C_VOL_UP>;
         };
