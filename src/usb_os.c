@@ -5,7 +5,7 @@
  * answers itself, so the linker sends two of its calls through here: see CMakeLists.txt.
  */
 #include <zephyr/kernel.h>
-#include <zephyr/usb/usb_dc.h>
+#include <zephyr/drivers/usb/usb_dc.h>
 #include <zephyr/usb/usb_device.h>
 
 #include "os_guess.h"
