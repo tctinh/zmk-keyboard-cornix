@@ -13,6 +13,8 @@
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
 
+#include <dt-bindings/cornix/commands.h>
+
 #include <zmk/display.h>
 #include <zmk/endpoints.h>
 #include <zmk/event_manager.h>
@@ -29,10 +31,7 @@
 #include "cornix_os.h"
 #include "modifier_symbols.h"
 
-/* The otherwise unused Compose light: the computer is a Mac. See tools/cornix-lang. */
-#define MAC BIT(3)
-
-enum cat_event_type { CAT_LAYER, CAT_LOCKS, CAT_POSITION, CAT_KEY, CAT_CLICK, CAT_SCROLL };
+enum cat_event_type { CAT_LAYER, CAT_LOCKS, CAT_POSITION, CAT_KEY, CAT_CLICK, CAT_SCROLL, CAT_COMMAND };
 
 struct cat_event {
     uint8_t type;
@@ -45,8 +44,23 @@ K_MSGQ_DEFINE(cat_events, sizeof(struct cat_event), 32, 1);
 
 static atomic_t cpu_temperature; /* of the computer on USB, 0 when not known */
 
-/* For a keymap without the Mac switch. */
-bool __weak cornix_os_is_mac(void) { return false; }
+/* For a keymap without commands. */
+enum cornix_os __weak cornix_os_current(void) { return OS_LINUX; }
+uint32_t __weak cornix_os_command(void) { return 0; }
+
+static const char *const command_names[CMD_COUNT] = {
+    [CMD_COPY] = "COPY",         [CMD_PASTE] = "PASTE",      [CMD_CUT] = "CUT",
+    [CMD_UNDO] = "UNDO",         [CMD_REDO] = "REDO",        [CMD_SELECT_ALL] = "ALL",
+    [CMD_COPY_TERM] = "COPY",    [CMD_PASTE_TERM] = "PASTE", [CMD_CLOSE_TAB] = "CLOSE",
+    [CMD_ZOOM_IN] = "ZOOM +",    [CMD_ZOOM_OUT] = "ZOOM -",  [CMD_SHOT_AREA] = "SNIP",
+    [CMD_SHOT_ALL] = "PRINT",    [CMD_CLOSE_WINDOW] = "QUIT", [CMD_LOCK] = "LOCK",
+    [CMD_FILES] = "FILES",       [CMD_TASKS] = "TASKS",      [CMD_RENAME] = "RENAME",
+    [CMD_LANGUAGE] = "LANG",     [CMD_TERMINAL] = "TERM",    [CMD_DESK_1] = "DESK 1",
+    [CMD_DESK_2] = "DESK 2",     [CMD_DESK_3] = "DESK 3",    [CMD_DESK_4] = "DESK 4",
+    [CMD_DESK_PREV] = "< DESK",  [CMD_DESK_NEXT] = "DESK >", [CMD_OVERVIEW] = "VIEW",
+    [CMD_APP_1] = "APP 1",       [CMD_APP_2] = "APP 2",      [CMD_APP_3] = "APP 3",
+    [CMD_APP_4] = "APP 4",       [CMD_APP_5] = "APP 5",      [CMD_APP_6] = "APP 6",
+    [CMD_APP_7] = "APP 7",       [CMD_APP_8] = "APP 8"};
 
 #define BATTERY_LOW 20
 static uint8_t batteries[2]; /* percent, 0 when not known */
@@ -61,7 +75,13 @@ static bool battery_low(void) {
 }
 
 static void cat_work_cb(struct k_work *work) {
+    static const char *const names[] = {
+        [OS_UNKNOWN] = "", [OS_MAC] = "MAC", [OS_WINDOWS] = "WIN", [OS_LINUX] = "LINUX"};
+    const enum cornix_os os = cornix_os_current();
     struct cat_event e;
+
+    cat_os(names[os]);
+    modifier_symbols_set(os);
     while (k_msgq_get(&cat_events, &e, K_NO_WAIT) == 0) {
         switch (e.type) {
         case CAT_LAYER:
@@ -76,6 +96,9 @@ static void cat_work_cb(struct k_work *work) {
         case CAT_KEY:
             cat_key(e.code, e.mods, e.pressed);
             break;
+        case CAT_COMMAND:
+            cat_command(command_names[e.code]);
+            break;
         case CAT_CLICK:
             cat_click();
             break;
@@ -87,9 +110,7 @@ static void cat_work_cb(struct k_work *work) {
     /* Ends on the right scene even if a burst of keys overflowed the queue. */
     cat_layer(zmk_keymap_highest_layer_active());
     /* Lights set before the screen was ready did not raise an event here. */
-    const zmk_hid_indicators_t lights = zmk_hid_indicators_get_current_profile();
-    cat_locks(lights);
-    modifier_symbols_set(lights & MAC || cornix_os_is_mac());
+    cat_locks(zmk_hid_indicators_get_current_profile());
     cat_sleepy(battery_low());
     /* It would be the wrong computer's while typing over Bluetooth. */
     cat_temperature(zmk_endpoint_get_selected().transport == ZMK_TRANSPORT_USB
@@ -98,6 +119,12 @@ static void cat_work_cb(struct k_work *work) {
 }
 
 K_WORK_DEFINE(cat_work, cat_work_cb);
+
+void cornix_os_changed(void) {
+    if (zmk_display_is_initialized()) {
+        k_work_submit_to_queue(zmk_display_work_q(), &cat_work);
+    }
+}
 
 static void cat_send(const struct cat_event *e) {
     k_msgq_put(&cat_events, e, K_NO_WAIT);
@@ -151,6 +178,16 @@ static int cat_listener(const zmk_event_t *eh) {
                                .code = key->keycode,
                                .mods = key->implicit_modifiers | key->explicit_modifiers,
                                .pressed = key->state};
+        const uint32_t cmd = cornix_os_command();
+        if (cmd == CMD_LINE_START || cmd == CMD_LINE_END) { /* not an arrow key on a Mac */
+            e.code = cmd == CMD_LINE_START ? HID_USAGE_KEY_KEYBOARD_HOME : HID_USAGE_KEY_KEYBOARD_END;
+            e.mods = 0;
+        } else if (cmd && command_names[cmd]) {
+            if (!key->state) {
+                return ZMK_EV_EVENT_BUBBLE;
+            }
+            e = (struct cat_event){.type = CAT_COMMAND, .code = cmd};
+        }
     } else if (pos) {
         e = (struct cat_event){
             .type = CAT_POSITION, .code = pos->position, .pressed = pos->state};

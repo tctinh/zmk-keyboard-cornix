@@ -2,7 +2,8 @@
  * SPDX-License-Identifier: MIT
  *
  * Cat animations for the dongle screen, one per layer. They replace the bongo
- * cat while NUM, FUNC, SYS or MOUSE is active. On BASE they appear for a moment:
+ * cat while NUM (calculator), FUNC (wizard), SYS (control desk) or MOUSE (hunt) is
+ * active. Keys that move the cursor bring the rocket. On BASE they appear for a moment:
  * the wizard for shortcuts and held modifiers, the rocket for the arrow keys and
  * the leap for clicks. Backspace, Enter, Esc, Tab and Space each have a short act.
  *
@@ -28,7 +29,7 @@
 #define CAT_X 78
 #define CAT_Y 31
 
-enum scene { SCENE_NONE, SCENE_NUM, SCENE_FUNC, SCENE_SYM, SCENE_MOUSE, SCENE_CHARGE, SCENE_ACT, SCENE_LEAVE };
+enum scene { SCENE_NONE, SCENE_NUM, SCENE_ROCKET, SCENE_WIZARD, SCENE_DESK, SCENE_MOUSE, SCENE_CHARGE, SCENE_ACT, SCENE_LEAVE };
 enum { CTRL = 0x11, SHIFT = 0x22, ALT = 0x44, GUI = 0x88 };
 enum { UP = 1, LEFT = 2, DOWN = 4, RIGHT = 8 };
 
@@ -93,6 +94,9 @@ static const char *const rocket[] = {
     "..#ooo#...................", "..####....................", NULL};
 static const char *const flame_a[] = {"....##", "..##o#", "##ooo#", "..##o#", "....##", NULL};
 static const char *const flame_b[] = {"......", "...###", ".##oo#", "...###", "......", NULL};
+static const char *const headset[] = {
+    "...####......", ".............", "..........##.", "..........###", "..........###",
+    "..........###", "..........##.", "..........#..", ".....#####...", NULL};
 static const char *const star_a[] = {"..#..", "..#..", "#####", "..#..", "..#..", NULL};
 
 static struct {
@@ -135,6 +139,7 @@ static uint8_t puff;           /* frames left of the change-over sparkle */
 static uint8_t locks;
 static bool sleepy; /* a half needs charging */
 static bool viet; /* Vietnamese input is on */
+static const char *os_name = "";
 static uint32_t tick;
 
 static struct {
@@ -296,7 +301,7 @@ static void step_stars(int dx, int dy) {
     sky.dy = dy;
     if (dx || dy) {
         sky.x = (sky.x + 128 - dx * 6) % 128;
-        sky.y = (sky.y + SCREEN_H - dy * (scene == SCENE_FUNC ? 3 : 2)) % SCREEN_H;
+        sky.y = (sky.y + SCREEN_H - dy * (scene == SCENE_ROCKET ? 3 : 2)) % SCREEN_H;
     } else if (sky.rush || tick % 4 == 0) {
         sky.x = (sky.x + 127) % 128;
     }
@@ -805,13 +810,65 @@ static void draw_calc(void) {
     sprite(glasses, CAT_X + 17, CAT_Y + 7, false);
 }
 
+/* SYS: the cat at the control desk, with the system or the last command on its screen. */
+static void draw_desk(void) {
+    const bool low = left_edge() > 3; /* a lock label needs the bottom left */
+    const bool busy = spell.text[0] && spell.age < 8;
+    const char *const s = spell.text[0] ? spell.text : os_name;
+    const int bottom = low ? 35 : 42, n = strlen(s), k = n < 4 && !low ? 2 : 1;
+
+    draw_stars(false);
+    for (int y = 19; y <= bottom; y++) {
+        for (int x = 3; x <= 66; x++) {
+            dot(x, y, y == 19 || y == bottom || x == 3 || x == 66);
+        }
+    }
+    dot(3, 19, false);
+    dot(66, 19, false);
+    dot(3, bottom, false);
+    dot(66, bottom, false);
+    if (!low) {
+        box(30, 43, 39, 44, true);
+        line(24, 45, 45, 45);
+    }
+    if (!busy || spell.age > 1) {
+        const int height = 8 * k;
+        text(s, 35 - (n * 9 - 1) * k / 2, 20 + (bottom - 20 - height) / 2, k);
+    }
+    if (busy) { /* a line sweeps over the screen */
+        const int y = 21 + spell.age * (bottom - 22) / 8;
+        if (y < bottom) {
+            line(5, y, 64, y);
+        }
+    }
+    /* The desk, with a paw on the big button and lights that take turns. */
+    for (int y = 41; y <= 50; y++) {
+        for (int x = 72; x <= 95; x++) {
+            dot(x, y, y == 41 || y == 50 || x == 72 || x == 95);
+        }
+    }
+    for (int i = 0; i < 4; i++) {
+        const int x = 75 + i * 5;
+        box(x, 44, x + 2, 46, busy ? (spell.age + i) % 2 : tick / 6 % 4 == (uint32_t)i);
+    }
+    box(86, busy && spell.age < 3 ? 40 : 38, 91, 40, true);
+    sprite(tick / 5 % 2 ? tail_a : tail_b, 112, 41, false);
+    sprite(sit, 99, 34, false);
+    line(99, 44, 92, busy && spell.age < 3 ? 39 : 37); /* the arm */
+    line(99, 46, 92, busy && spell.age < 3 ? 41 : 39);
+    if (!viet) {
+        sprite(headset, 100, 35, false);
+    }
+    non_la(105, 29, 10, 7, 0);
+}
+
 static void draw_fly(void) {
     draw_stars(false);
     sprite(fly.dir || tick % 2 ? (tick % 2 ? flame_a : flame_b) : flame_b,
            fly.left ? fly.x + 24 : fly.x - 4, fly.y + 9, fly.left);
     sprite(rocket, fly.x, fly.y, fly.left);
     non_la(fly.left ? fly.x + 11 : fly.x + 14, fly.y - 4, 9, 6, 0);
-    if (scene == SCENE_FUNC && fly.show && fly.label) {
+    if (scene == SCENE_ROCKET && fly.show && fly.label) {
         const int k = strlen(fly.label) < 4 ? 2 : 1;
         const int w = strlen(fly.label) * 9 * k;
         for (int y = 20; y < 36; y++) {
@@ -852,11 +909,14 @@ static void render(void) {
     case SCENE_NUM:
         draw_calc();
         break;
-    case SCENE_FUNC:
+    case SCENE_ROCKET:
         draw_fly();
         break;
-    case SCENE_SYM:
+    case SCENE_WIZARD:
         draw_spell();
+        break;
+    case SCENE_DESK:
+        draw_desk();
         break;
     case SCENE_MOUSE:
         draw_hunt();
@@ -930,7 +990,7 @@ static void step_base(void) {
             show(SCENE_NONE);
         }
     } else if (scene != SCENE_NONE) {
-        if (scene == SCENE_FUNC && fly.dir) {
+        if (scene == SCENE_ROCKET && fly.dir) {
             linger = 10;
         } else if (linger) {
             linger--;
@@ -961,10 +1021,12 @@ static void on_frame(lv_timer_t *t) {
     }
     if (layer_scene == SCENE_NONE) {
         step_base();
-    } else if (layer_scene == SCENE_NUM && scene == SCENE_SYM && !spell.text[0]) {
+    } else if (layer_scene == SCENE_NUM && scene == SCENE_WIZARD && !spell.text[0]) {
         show(SCENE_NUM); /* the spell is over, back to the calculator */
+    } else if (layer_scene == SCENE_WIZARD && scene == SCENE_ROCKET && !fly.dir && !fly.show) {
+        show(SCENE_WIZARD); /* landed */
     }
-    if (scene == SCENE_FUNC) {
+    if (scene == SCENE_ROCKET) {
         step_stars(!!(fly.dir & RIGHT) - !!(fly.dir & LEFT), !!(fly.dir & DOWN) - !!(fly.dir & UP));
     } else if (scene == SCENE_MOUSE && hunt.scroll) {
         step_stars(0, hunt.scroll_up ? 1 : -1);
@@ -1015,10 +1077,10 @@ static enum scene scene_for(uint8_t layer) {
         return SCENE_NUM;
     case 2:
     case 7:
-        return SCENE_FUNC;
+        return SCENE_WIZARD;
     case 3:
     case 8:
-        return SCENE_SYM;
+        return SCENE_DESK;
     case 5:
         return SCENE_MOUSE;
     default:
@@ -1026,15 +1088,23 @@ static enum scene scene_for(uint8_t layer) {
     }
 }
 
+/* A spell for the wizard, or something to show on the screen of the control desk. */
+static void cast(const char *name) {
+    memset(spell.text, 0, sizeof(spell.text));
+    strncpy(spell.text, name, sizeof(spell.text) - 1);
+    spell.age = 0;
+}
+
 void cat_layer(uint8_t layer) {
     const enum scene next = scene_for(layer);
     if (!create() || next == layer_scene) {
         return;
     }
-    const bool casting = layer_scene == SCENE_NUM && scene == SCENE_SYM && spell.text[0];
+    /* After a quick visit, or when the key used up a one-shot layer. */
+    const bool casting = (scene == SCENE_WIZARD || scene == SCENE_DESK) && spell.text[0];
     layer_scene = next;
     if (casting && next == SCENE_NONE) {
-        linger = 13; /* let the spell finish after a quick visit to NUM */
+        linger = 13; /* let the spell finish */
         return;
     }
     hunt.dir = fly.dir = 0;
@@ -1043,6 +1113,17 @@ void cat_layer(uint8_t layer) {
     spell.text[0] = 0;
     memset(calc.text, 0, sizeof(calc.text));
     show(next == SCENE_NONE ? SCENE_LEAVE : next);
+}
+
+void cat_os(const char *name) {
+    if (!strcmp(name, os_name)) {
+        return;
+    }
+    os_name = name;
+    if (layer_scene == SCENE_DESK && create()) {
+        cast(name);
+        render();
+    }
 }
 
 void cat_sleepy(bool now) {
@@ -1161,48 +1242,26 @@ static void calc_key(uint8_t usage, char c) {
     render();
 }
 
+/* Arrow keys, Home, End, Page Up and Page Down. */
+static bool moves(uint8_t usage) { return usage >= 0x4a && usage <= 0x52 && usage != 0x4c; }
+
 static void fly_key(uint8_t usage, bool pressed) {
-    static const char *const f_keys[] = {"F1", "F2", "F3", "F4",  "F5",  "F6",
-                                         "F7", "F8", "F9", "F10", "F11", "F12"};
-    const char *label = NULL;
-    switch (usage) {
-    case 0x4f:
-        hold(&fly.dir, RIGHT, pressed);
-        break;
-    case 0x50:
-        hold(&fly.dir, LEFT, pressed);
-        break;
-    case 0x51:
-        hold(&fly.dir, DOWN, pressed);
-        break;
-    case 0x52:
-        hold(&fly.dir, UP, pressed);
-        break;
-    case 0x4a:
-        label = "HOME";
-        break;
-    case 0x4b:
-        label = "PGUP";
-        break;
-    case 0x4d:
-        label = "END";
-        break;
-    case 0x4e:
-        label = "PGDN";
-        break;
-    default:
-        if (usage >= 0x3a && usage <= 0x45) {
-            label = f_keys[usage - 0x3a];
-        }
+    static const struct {
+        uint8_t dir;
+        const char *label;
+    } keys[] = {{LEFT, "HOME"}, {UP, "PGUP"}, {0, NULL},    {RIGHT, "END"}, {DOWN, "PGDN"},
+                {RIGHT, NULL},  {LEFT, NULL}, {DOWN, NULL}, {UP, NULL}};
+    const uint8_t dir = keys[usage - 0x4a].dir;
+
+    hold(&fly.dir, dir, pressed);
+    if (!pressed) {
+        return;
     }
-    if (pressed && (usage == 0x4f || usage == 0x50)) {
-        fly.left = usage == 0x50;
+    if (dir & (LEFT | RIGHT)) {
+        fly.left = dir == LEFT;
     }
-    if (pressed && label) {
-        fly.label = label;
-        fly.show = 14;
-        render();
-    }
+    fly.label = keys[usage - 0x4a].label;
+    fly.show = fly.label ? 14 : 0;
 }
 
 /* Short name for a shortcut, such as COPY, or C+K when it has none. */
@@ -1222,6 +1281,14 @@ static void shortcut_name(uint8_t usage, uint8_t with, char *out) {
 
     if (usage == 0x4c) {
         strcpy(out, "DEL");
+        return;
+    }
+    if (usage == 0x49 || usage == 0x46) {
+        strcpy(out, usage == 0x49 ? "INS" : "PRINT");
+        return;
+    }
+    if (usage == 0x28 && with && !(with & ~SHIFT)) {
+        strcpy(out, "NEW LINE");
         return;
     }
     if (usage == 0x2a) {
@@ -1269,12 +1336,34 @@ static void shortcut_name(uint8_t usage, uint8_t with, char *out) {
     }
 }
 
+/* FUNC: the wizard casts everything, the rocket does the flying. */
+static void func_key(uint8_t usage, uint8_t with, bool pressed) {
+    if (moves(usage)) {
+        fly_key(usage, pressed);
+        if (pressed) {
+            spell.text[0] = 0;
+            show(SCENE_ROCKET);
+        }
+    } else if (pressed) {
+        char name[9] = "";
+        if (usage >= 0x3a && usage <= 0x45 && !with) {
+            const int n = usage - 0x3a + 1;
+            name[0] = 'F';
+            name[1] = n < 10 ? '0' + n : '1';
+            name[2] = n < 10 ? 0 : '0' + n - 10;
+        } else {
+            shortcut_name(usage, with, name);
+        }
+        cat_command(name);
+    }
+}
+
 static void base_key(uint8_t usage, uint8_t with, bool pressed) {
-    if (usage >= 0x4f && usage <= 0x52) {
+    if (moves(usage)) {
         fly_key(usage, pressed);
         if (pressed) {
             mods_used = true;
-            visit(SCENE_FUNC, 10);
+            visit(SCENE_ROCKET, 10);
         }
         return;
     }
@@ -1288,7 +1377,7 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
         shortcut_name(usage, with, spell.text);
         spell.age = 0;
         held = 0; /* still holding, as in Alt+Tab, Tab: charge again afterwards */
-        visit(SCENE_SYM, 13);
+        visit(SCENE_WIZARD, 13);
         render();
         return;
     }
@@ -1325,6 +1414,20 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
     }
 }
 
+void cat_command(const char *name) {
+    if (!*name || layer_scene == SCENE_MOUSE || !create()) {
+        return;
+    }
+    cast(name);
+    held = 0;
+    if (layer_scene == SCENE_NONE) {
+        visit(SCENE_WIZARD, 13);
+    } else {
+        show(layer_scene == SCENE_DESK ? SCENE_DESK : SCENE_WIZARD);
+    }
+    render();
+}
+
 void cat_key(uint8_t usage, uint8_t with, bool pressed) {
     if (usage >= 0xe0 && usage <= 0xe7) {
         const uint8_t bits = with | 1 << (usage - 0xe0);
@@ -1346,8 +1449,8 @@ void cat_key(uint8_t usage, uint8_t with, bool pressed) {
     case SCENE_NONE:
         base_key(usage, with | mods, pressed);
         break;
-    case SCENE_FUNC:
-        fly_key(usage, pressed);
+    case SCENE_WIZARD:
+        func_key(usage, with | mods, pressed);
         break;
     case SCENE_NUM:
         if (!pressed) {
@@ -1360,7 +1463,7 @@ void cat_key(uint8_t usage, uint8_t with, bool pressed) {
             spell.text[0] = c;
             spell.text[1] = 0;
             memset(calc.text, 0, sizeof(calc.text));
-            show(SCENE_SYM);
+            show(SCENE_WIZARD);
             puff = 0;
             render();
         } else if (c || usage == 0x28 || usage == 0x2a || usage == 0x2b) {

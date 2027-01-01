@@ -35,6 +35,7 @@ extern struct modifier_symbol ms_control;
 LV_IMG_DECLARE(control_icon);
 LV_IMG_DECLARE(opt_icon);
 LV_IMG_DECLARE(cmd_icon);
+LV_IMG_DECLARE(win_icon);
 LV_IMG_DECLARE(alternate_icon);
 LV_IMG_DECLARE(super_icon);
 
@@ -76,14 +77,16 @@ ZMK_DISPLAY_WIDGET_LISTENER(autoshift_icon, struct autoshift_state, autoshift_up
                             autoshift_get_state)
 ZMK_SUBSCRIPTION(autoshift_icon, zmk_layer_state_changed);
 
-void modifier_symbols_set(bool mac) {
-    static bool shown;
-    if (mac == shown || SECOND.symbol == NULL || THIRD.symbol == NULL) {
+void modifier_symbols_set(enum cornix_os os) {
+    static enum cornix_os shown = OS_LINUX;
+    if (os == shown || SECOND.symbol == NULL || THIRD.symbol == NULL) {
         return;
     }
-    shown = mac;
-    lv_image_set_src(SECOND.symbol, mac ? &cmd_icon : &super_icon);
-    lv_image_set_src(THIRD.symbol, mac ? &opt_icon : &alternate_icon);
+    shown = os;
+    lv_image_set_src(SECOND.symbol, os == OS_MAC       ? &cmd_icon
+                                    : os == OS_WINDOWS ? &win_icon
+                                                       : &super_icon);
+    lv_image_set_src(THIRD.symbol, os == OS_MAC ? &opt_icon : &alternate_icon);
 }
 
 /* Runs before the screen is built. Starts with the Linux symbols instead of the word

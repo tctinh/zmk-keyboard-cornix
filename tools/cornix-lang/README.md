@@ -15,6 +15,6 @@ one separately.
 - It reads the name of the input method, never what you type. The language is sent
   through the keyboard's otherwise unused Kana light, over USB or Bluetooth.
 - The CPU temperature comes from Linux only, and only while you type over USB.
-- Super and Alt show as Mac symbols when the Mac helper is running, otherwise as
-  Linux ones.
+- Super and Alt show as the symbols of the chosen system, with or without a helper:
+  recognised on USB, or chosen with SYS + right knob.
 - `uninstall.sh` in the same folder removes it.

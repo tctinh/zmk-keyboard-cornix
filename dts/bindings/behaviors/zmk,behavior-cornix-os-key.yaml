@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 
 description: |
-  Key press for shortcuts that differ between computers. On one marked as a Mac,
-  Ctrl becomes Cmd, and the Alt key becomes the Cmd key. A parameter of 0 marks or
-  unmarks the current computer. Remembered for USB and for each Bluetooth profile.
+  A command, such as copy or lock, sent as the default shortcut of the computer's own
+  system: macOS, Windows or Linux with KDE. The parameter is one of CMD_... in
+  dt-bindings/cornix/commands.h. On USB the system is recognised. It can also be chosen,
+  with CMD_OS_NEXT and CMD_OS_PREV, and is remembered for USB and each Bluetooth profile.
+  A Mac is assumed when it is not known.
 
 compatible: "zmk,behavior-cornix-os-key"
 
