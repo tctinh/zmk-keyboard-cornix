@@ -152,7 +152,8 @@
 
         // Combos work on every layer, except where two keys are pressed together
         // for another reason: S + D moves diagonally on MOUSE and types [] on SYM,
-        // X + C and V + B type [] and {} on NUM.
+        // X + C and V + B type [] and {} on NUM, J + K and K + L type +- and -= on SYM.
+        // require-prior-idle-ms keeps combos from holding letters back in fast typing.
         combo_ctrl_tab {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
@@ -163,6 +164,7 @@
 
         combo_vial_6 {
             timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
             layers = <0 2 3 4 5 6 9 10>;
             key-positions = <26 27>;
             bindings = <&vial_copy>;
@@ -170,6 +172,7 @@
 
         combo_vial_7 {
             timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
             layers = <0 1 2 3 4 5 6 7 8 9 10>;
             key-positions = <27 28>;
             bindings = <&vial_paste>;
@@ -177,6 +180,7 @@
 
         combo_vial_8 {
             timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
             layers = <0 1 2 3 4 5 6 7 8 9 10>;
             key-positions = <25 26>;
             bindings = <&vial_undo>;
@@ -184,6 +188,7 @@
 
         combo_vial_9 {
             timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
             layers = <0 1 2 3 4 5 6 7 8 9 10>;
             key-positions = <25 13>;
             bindings = <&vial_select_all>;
@@ -191,13 +196,15 @@
 
         combo_vial_10 {
             timeout-ms = <50>;
-            layers = <0 1 2 3 4 5 6 7 8 9 10>;
+            require-prior-idle-ms = <150>;
+            layers = <0 1 2 4 5 6 7 8 9>;
             key-positions = <19 20>;
             bindings = <&mkp MB1>;
         }; // KC_J + KC_K -> KC_BTN1
 
         combo_vial_11 {
             timeout-ms = <50>;
+            require-prior-idle-ms = <150>;
             layers = <0 2 3 4 5 6 9 10>;
             key-positions = <28 29>;
             bindings = <&kp RS(RET)>;
@@ -324,7 +331,7 @@
         combo_right_click {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
-            layers = <0 1 2 3 4 5 6 7 8 9 10>;
+            layers = <0 1 2 4 5 6 7 8 9>;
             key-positions = <20 21>;
             bindings = <&mkp MB2>;
         }; // K + L -> right click
