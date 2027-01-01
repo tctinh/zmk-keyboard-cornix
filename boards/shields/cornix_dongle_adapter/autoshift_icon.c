@@ -1,3 +1,4 @@
+#include <zephyr/init.h>
 #include <zephyr/kernel.h>
 #include <lvgl.h>
 #include <zmk/display.h>
@@ -21,6 +22,8 @@ struct modifier_symbol {
     bool is_active;
 };
 extern struct modifier_symbol ms_shift;
+extern struct modifier_symbol ms_alt;
+LV_IMG_DECLARE(opt_icon);
 
 static lv_obj_t *box;
 static lv_point_precise_t corners[5];
@@ -59,3 +62,12 @@ static struct autoshift_state autoshift_get_state(const zmk_event_t *eh) {
 ZMK_DISPLAY_WIDGET_LISTENER(autoshift_icon, struct autoshift_state, autoshift_update,
                             autoshift_get_state)
 ZMK_SUBSCRIPTION(autoshift_icon, zmk_layer_state_changed);
+
+/* Show Alt as the option key symbol instead of the word. Runs before the screen
+ * is built. */
+static int alt_symbol_init(void) {
+    ms_alt.symbol_dsc = &opt_icon;
+    return 0;
+}
+
+SYS_INIT(alt_symbol_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);

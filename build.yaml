@@ -31,11 +31,11 @@ include:
     artifact-name: cornix_left_default_nosd
 
   - board: cornix_ph_left//zmk
-    # shield: cornix_indicator
+    shield: cornix_lang_light
     artifact-name: cornix_left_for_dongle_nosd
 
   - board: cornix_right//zmk
-    # shield: cornix_indicator
+    shield: cornix_lang_light
     artifact-name: cornix_right_nosd
 
   - board: cornix_right//zmk

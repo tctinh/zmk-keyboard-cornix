@@ -1,0 +1,14 @@
+&spi3 {
+    status = "okay";
+
+    lang_strip: ws2812@0 {
+        status = "okay";
+    };
+};
+
+/ {
+    /* Stays disabled for ZMK: lang_light.c switches this pin itself, so that
+     * nothing is written to flash each time the light goes on. */
+    lang_power: EXT_POWER {
+    };
+};

@@ -1,0 +1,11 @@
+file_format: "1"
+id: cornix_lang_light
+name: CORNIX_LANG_LIGHT
+type: shield
+url: https://github.com/hitsmaxft/
+requires: [Cornix]
+exposes: []
+features:
+  - led
+siblings:
+  - CORNIX_LANG_LIGHT

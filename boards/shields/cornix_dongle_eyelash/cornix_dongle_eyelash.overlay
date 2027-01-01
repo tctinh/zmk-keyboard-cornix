@@ -1,4 +1,5 @@
 #include <dt-bindings/zmk/matrix_transform.h>
+#include <zephyr/dt-bindings/i2c/i2c.h>
 
 /{
     chosen {
@@ -29,6 +30,8 @@
 	compatible = "nordic,nrf-twi";
     pinctrl-0 = <&i2c0_default>;
     pinctrl-1 = <&i2c0_sleep>;
+    // 400 kHz: a full screen takes 23 ms instead of 92 ms, which the animations need.
+    clock-frequency = <I2C_BITRATE_FAST>;
 	oled: sh1106@3c {
         compatible = "sinowealth,sh1106";
         reg = <0x3c>;
