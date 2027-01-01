@@ -125,12 +125,16 @@
             bindings = <&bt_clear>, <&none>;
         };
 
+        // Held alone for a second: a Bluetooth computer. With another key it stays the
+        // ordinary Tab, Shift or Ctrl. There is no key 99: a list that no key is in makes
+        // every other key choose the ordinary one.
         hold_bt: hold_bt {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
-            flavor = "tap-preferred";
+            flavor = "hold-preferred";
             tapping-term-ms = <1000>;
-            bindings = <&bt_select>, <&none>;
+            hold-trigger-key-positions = <99>;
+            bindings = <&bt_select>, <&kp>;
         };
 
         hold_out: hold_out {
@@ -621,16 +625,16 @@
         };
 
         // 1 to 4 and the arrows go to a workspace, 5 shows all windows. With Shift the arrows
-        // take the window along on KDE. J, K and L are the three Bluetooth computers, the key
-        // after them is USB or Bluetooth. A S D G Z X C V open the first eight apps on the
+        // take the window along on KDE. Tab, Shift and Ctrl are the three Bluetooth
+        // computers, the key right of L is USB or Bluetooth. A S D G Z X C V open the first eight apps on the
         // taskbar, F the files.
         system_layer {
             display-name = "SYS";
             bindings = <
                 &none                &os_kp CMD_DESK_1    &os_kp CMD_DESK_2    &os_kp CMD_DESK_3    &os_kp CMD_DESK_4    &os_kp CMD_OVERVIEW  &none                &none                &none                &none                &none                &hold_bt_clr 0 0
-                &trans               &os_kp CMD_APP_1     &os_kp CMD_APP_2     &os_kp CMD_APP_3     &os_kp CMD_FILES     &os_kp CMD_APP_4     &tog 4               &hold_bt 0 0         &hold_bt 1 0         &hold_bt 2 0         &hold_out 0 0        &none
-                &trans               &os_kp CMD_APP_5     &os_kp CMD_APP_6     &os_kp CMD_APP_7     &os_kp CMD_APP_8     &hold_boot 0 0       &to 0                &trans               &hold_boot 0 0       &none                &none                &none                &none                &none
-                &trans               &none                &none                &none                &none                &none                &none                &none                &none                &os_kp CMD_DESK_PREV &none                &os_kp CMD_DESK_NEXT
+                &hold_bt 0 TAB       &os_kp CMD_APP_1     &os_kp CMD_APP_2     &os_kp CMD_APP_3     &os_kp CMD_FILES     &os_kp CMD_APP_4     &tog 4               &none                &none                &none                &hold_out 0 0        &none
+                &hold_bt 1 LSHFT     &os_kp CMD_APP_5     &os_kp CMD_APP_6     &os_kp CMD_APP_7     &os_kp CMD_APP_8     &hold_boot 0 0       &to 0                &trans               &hold_boot 0 0       &none                &none                &none                &none                &none
+                &hold_bt 2 LCTRL     &none                &none                &none                &none                &none                &none                &none                &none                &os_kp CMD_DESK_PREV &none                &os_kp CMD_DESK_NEXT
             >;
             sensor-bindings = <&inc_dec_os CMD_ZOOM_IN CMD_ZOOM_OUT>, <&inc_dec_os CMD_OS_NEXT CMD_OS_PREV>;
         };
@@ -686,9 +690,9 @@
             display-name = "SYS";
             bindings = <
                 &none                &os_kp CMD_DESK_1    &os_kp CMD_DESK_2    &os_kp CMD_DESK_3    &os_kp CMD_DESK_4    &os_kp CMD_OVERVIEW  &none                &none                &none                &none                &none                &hold_bt_clr 0 0
-                &trans               &os_kp CMD_APP_1     &os_kp CMD_APP_2     &os_kp CMD_APP_3     &os_kp CMD_FILES     &os_kp CMD_APP_4     &tog 4               &hold_bt 0 0         &hold_bt 1 0         &hold_bt 2 0         &hold_out 0 0        &none
-                &trans               &os_kp CMD_APP_5     &os_kp CMD_APP_6     &os_kp CMD_APP_7     &os_kp CMD_APP_8     &hold_boot 0 0       &to 0                &trans               &hold_boot 0 0       &none                &none                &none                &none                &none
-                &trans               &none                &none                &none                &none                &none                &none                &none                &none                &os_kp CMD_DESK_PREV &none                &os_kp CMD_DESK_NEXT
+                &hold_bt 0 TAB       &os_kp CMD_APP_1     &os_kp CMD_APP_2     &os_kp CMD_APP_3     &os_kp CMD_FILES     &os_kp CMD_APP_4     &tog 4               &none                &none                &none                &hold_out 0 0        &none
+                &hold_bt 1 LSHFT     &os_kp CMD_APP_5     &os_kp CMD_APP_6     &os_kp CMD_APP_7     &os_kp CMD_APP_8     &hold_boot 0 0       &to 0                &trans               &hold_boot 0 0       &none                &none                &none                &none                &none
+                &hold_bt 2 LCTRL     &none                &none                &none                &none                &none                &none                &none                &none                &os_kp CMD_DESK_PREV &none                &os_kp CMD_DESK_NEXT
             >;
             sensor-bindings = <&inc_dec_os CMD_ZOOM_IN CMD_ZOOM_OUT>, <&inc_dec_os CMD_OS_NEXT CMD_OS_PREV>;
         };
