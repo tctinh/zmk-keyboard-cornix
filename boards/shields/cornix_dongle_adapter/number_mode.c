@@ -62,6 +62,12 @@ static bool part_of_number(const struct zmk_keycode_state_changed *key) {
     case HID_USAGE_KEY_KEYBOARD_MINUS_AND_UNDERSCORE:
     case HID_USAGE_KEY_KEYBOARD_EQUAL_AND_PLUS:
         return typed; /* 1+2=3, but a lone = is just a symbol */
+    case HID_USAGE_KEY_KEYBOARD_COMMA_AND_LESS_THAN:
+    case HID_USAGE_KEY_KEYBOARD_PERIOD_AND_GREATER_THAN:
+    case HID_USAGE_KEY_KEYBOARD_SLASH_AND_QUESTION_MARK:
+        return typed && !shift;
+    case HID_USAGE_KEY_KEYBOARD_8_AND_ASTERISK:
+        return typed; /* with Shift, or it would have been a digit */
     }
     return false;
 }

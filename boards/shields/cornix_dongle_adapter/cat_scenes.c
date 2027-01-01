@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: MIT
  *
  * Cat animations for the dongle screen, one per layer. They replace the bongo
- * cat while NUM, FUNC, SYM or MOUSE is active. On BASE they appear for a moment:
+ * cat while NUM, FUNC, SYS or MOUSE is active. On BASE they appear for a moment:
  * the wizard for shortcuts and held modifiers, the rocket for the arrow keys and
  * the leap for clicks. Backspace, Enter, Esc, Tab and Space each have a short act.
  *
@@ -966,6 +966,8 @@ static void on_frame(lv_timer_t *t) {
     }
     if (layer_scene == SCENE_NONE) {
         step_base();
+    } else if (layer_scene == SCENE_NUM && scene == SCENE_SYM && !spell.text[0]) {
+        show(SCENE_NUM); /* the spell is over, back to the calculator */
     }
     if (scene == SCENE_FUNC) {
         step_stars(!!(fly.dir & RIGHT) - !!(fly.dir & LEFT), !!(fly.dir & DOWN) - !!(fly.dir & UP));
@@ -1037,7 +1039,12 @@ void cat_layer(uint8_t layer) {
     if (!create() || next == layer_scene) {
         return;
     }
+    const bool casting = layer_scene == SCENE_NUM && scene == SCENE_SYM && spell.text[0];
     layer_scene = next;
+    if (casting && next == SCENE_NONE) {
+        linger = 13; /* let the spell finish after a quick visit to NUM */
+        return;
+    }
     hunt.dir = fly.dir = 0;
     hunt.attack = hunt.hop = hunt.scroll = 0;
     fly.show = calc.press = 0;
@@ -1352,17 +1359,23 @@ void cat_key(uint8_t usage, uint8_t with, bool pressed) {
         fly_key(usage, pressed);
         break;
     case SCENE_NUM:
-        if (pressed) {
-            calc_key(usage, c);
+        if (!pressed) {
+            break;
         }
-        break;
-    case SCENE_SYM:
-        if (pressed && c && c != ' ') {
+        /* Symbols are spells, unless they are part of a sum. */
+        if (c && c != ' ' && (c < '0' || c > '9') && !(calc.text[0] && strchr("+-*/=.,", c))) {
             /* While typing fast, skip the flight so every symbol gets shown. */
             spell.age = spell.text[0] && spell.age < 8 ? 3 : 0;
             spell.text[0] = c;
             spell.text[1] = 0;
+            memset(calc.text, 0, sizeof(calc.text));
+            show(SCENE_SYM);
+            puff = 0;
             render();
+        } else if (c || usage == 0x28 || usage == 0x2a || usage == 0x2b) {
+            spell.text[0] = 0;
+            show(SCENE_NUM);
+            calc_key(usage, c);
         }
         break;
     case SCENE_MOUSE:
