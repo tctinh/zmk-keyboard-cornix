@@ -1,0 +1,49 @@
+# For GitHub's Windows computers, which have no dongle: pretends to be OpenKey and UniKey.
+$ErrorActionPreference = 'Stop'
+$exe = "$env:LOCALAPPDATA\cornix-lang\cornix-lang.exe"
+Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing @'
+using System; using System.Drawing; using System.Runtime.InteropServices; using System.Windows.Forms;
+public static class Fake {
+    delegate IntPtr Proc(IntPtr w, uint m, IntPtr a, IntPtr b);
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct Class { public uint Style; public IntPtr Proc; public int A, B; public IntPtr Instance, Icon, Cursor, Brush; public string Menu, Name; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern ushort RegisterClass(ref Class c);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern IntPtr CreateWindowEx(uint x, string c, string t, uint s, int a, int b, int w, int h, IntPtr p, IntPtr m, IntPtr i, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool DestroyWindow(IntPtr w);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr DefWindowProc(IntPtr w, uint m, IntPtr a, IntPtr b);
+    static readonly Proc proc = DefWindowProc;
+    public static IntPtr Window(string name) {
+        var c = new Class { Name = name, Proc = Marshal.GetFunctionPointerForDelegate(proc) };
+        RegisterClass(ref c);
+        return CreateWindowEx(0, name, "", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+    }
+    public static NotifyIcon Icon(string label) { return new NotifyIcon { Icon = SystemIcons.Application, Text = label, Visible = true }; }
+}
+'@
+function Expect($name, $wanted) {
+    # FindWindow and the taskbar need this program to answer messages meanwhile.
+    $job = Start-Process $exe '--status' -NoNewWindow -PassThru -RedirectStandardOutput status.txt
+    while (-not $job.HasExited) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 20 }
+    $text = Get-Content status.txt -Raw
+    if ($text -notmatch $wanted) { Write-Host $text; throw "$name`: expected $wanted" }
+    Write-Host "ok: $name"
+}
+Expect 'nothing running' 'Language: not (Vietnamese|known)'
+
+$key = 'HKCU:\SOFTWARE\TuyenMai\OpenKey'
+New-Item $key -Force | Out-Null
+$window = [Fake]::Window('OpenKeyVietnameseInputMethod')
+Set-ItemProperty $key vLanguage 1 -Type DWord; Expect 'OpenKey on' '(?s)OpenKey: Vietnamese.*Language: Vietnamese'
+Set-ItemProperty $key vLanguage 0 -Type DWord; Expect 'OpenKey off' 'OpenKey: not Vietnamese'
+[void][Fake]::DestroyWindow($window); Remove-Item $key
+
+$window = [Fake]::Window('UniKey MainWnd')
+Expect 'UniKey, icon hidden' 'UniKey: its icon is hidden'
+if (Get-Process explorer -ErrorAction SilentlyContinue) {
+    foreach ($try in @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese'), @('Click to turn on Vietnamese mode', 'UniKey: not Vietnamese')) {
+        $icon = [Fake]::Icon($try[0]); 1..40 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
+        try { Expect "UniKey label '$($try[0])'" $try[1] } finally { $icon.Dispose() }
+    }
+} else { Write-Host 'SKIPPED: UniKey icon, there is no taskbar here' }
+[void][Fake]::DestroyWindow($window)

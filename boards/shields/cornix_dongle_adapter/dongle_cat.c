@@ -43,6 +43,16 @@ struct cat_event {
 K_MSGQ_DEFINE(cat_events, sizeof(struct cat_event), 32, 1);
 
 static atomic_t cpu_temperature; /* of the computer on USB, 0 when not known */
+static atomic_t serial_vietnamese; /* the same computer's language */
+
+#define KANA_LIGHT BIT(4) /* Vietnamese, as in lang_light.c */
+
+/* The lights of the computer in use. Windows may refuse to set the Kana light, so the
+ * language can come over the serial port too. */
+uint8_t cornix_add_serial_language(uint8_t lights) {
+    const bool usb = zmk_endpoint_get_selected().transport == ZMK_TRANSPORT_USB;
+    return usb && atomic_get(&serial_vietnamese) ? lights | KANA_LIGHT : lights;
+}
 
 /* For a keymap without commands. */
 enum cornix_os __weak cornix_os_current(void) { return OS_LINUX; }
@@ -88,7 +98,7 @@ static void cat_work_cb(struct k_work *work) {
             cat_layer(e.code);
             break;
         case CAT_LOCKS:
-            cat_locks(e.code);
+            cat_locks(cornix_add_serial_language(e.code));
             break;
         case CAT_POSITION:
             cat_position(e.code, e.pressed);
@@ -110,7 +120,7 @@ static void cat_work_cb(struct k_work *work) {
     /* Ends on the right scene even if a burst of keys overflowed the queue. */
     cat_layer(zmk_keymap_highest_layer_active());
     /* Lights set before the screen was ready did not raise an event here. */
-    cat_locks(zmk_hid_indicators_get_current_profile());
+    cat_locks(cornix_add_serial_language(zmk_hid_indicators_get_current_profile()));
     cat_sleepy(battery_low());
     /* It would be the wrong computer's while typing over Bluetooth. */
     cat_temperature(zmk_endpoint_get_selected().transport == ZMK_TRANSPORT_USB
@@ -208,11 +218,11 @@ ZMK_SUBSCRIPTION(dongle_cat, zmk_position_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_hid_indicators_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_peripheral_battery_state_changed);
 
-/* ---- CPU temperature, over the USB serial port that ZMK Studio would use ---- */
+/* ---- CPU temperature and language, over the USB serial port that ZMK Studio would use ---- */
 
 #if DT_HAS_CHOSEN(zmk_studio_rpc_uart) && !IS_ENABLED(CONFIG_ZMK_STUDIO)
 
-#define TEMPERATURE_EXPIRES K_SECONDS(30)
+#define SERIAL_EXPIRES K_SECONDS(30)
 
 static void set_temperature(int celsius) {
     if (atomic_set(&cpu_temperature, celsius) != celsius && zmk_display_is_initialized()) {
@@ -224,7 +234,22 @@ static void temperature_expired(struct k_work *work) { set_temperature(0); }
 
 static K_WORK_DELAYABLE_DEFINE(temperature_expiry, temperature_expired);
 
-/* Lines look like "cpu 56". Anything else is ignored. */
+void __weak cornix_language_changed(void) {} /* lang_sync.c tells the halves */
+
+static void set_language(bool vietnamese) {
+    if (atomic_set(&serial_vietnamese, vietnamese) != vietnamese) {
+        cornix_language_changed();
+        if (zmk_display_is_initialized()) {
+            k_work_submit_to_queue(zmk_display_work_q(), &cat_work);
+        }
+    }
+}
+
+static void language_expired(struct k_work *work) { set_language(false); }
+
+static K_WORK_DELAYABLE_DEFINE(language_expiry, language_expired);
+
+/* Lines look like "cpu 56", "lang vi" or "lang us". Anything else is ignored. */
 static void serial_char(char c) {
     static char line[12];
     static uint8_t length;
@@ -240,7 +265,12 @@ static void serial_char(char c) {
         const int celsius = strncmp(line, "cpu ", 4) ? 0 : atoi(line + 4);
         if (celsius > 0 && celsius < 150) {
             set_temperature(celsius);
-            k_work_reschedule(&temperature_expiry, TEMPERATURE_EXPIRES);
+            k_work_reschedule(&temperature_expiry, SERIAL_EXPIRES);
+        } else if (strcmp(line, "lang vi") == 0) {
+            set_language(true);
+            k_work_reschedule(&language_expiry, SERIAL_EXPIRES);
+        } else if (strcmp(line, "lang us") == 0) {
+            set_language(false);
         }
     }
     length = 0;
