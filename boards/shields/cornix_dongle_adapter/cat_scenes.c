@@ -6,8 +6,10 @@
  * the wizard for shortcuts and held modifiers, the rocket for the arrow keys and
  * the leap for clicks. Backspace, Enter, Esc, Tab and Space each have a short act.
  *
- * Everything is drawn into a small 8-bit mask that LVGL shows in the strip
- * between the status icons and the modifier icons.
+ * While the computer reports Vietnamese input, every cat wears a non la.
+ *
+ * Everything is drawn into a small picture that LVGL shows in the strip between
+ * the status icons and the modifier icons.
  */
 #include <lvgl.h>
 #include <string.h>
@@ -91,15 +93,17 @@ static const char *const flame_b[] = {"......", "...###", ".##oo#", "...###", ".
 static const char *const star_a[] = {"..#..", "..#..", "#####", "..#..", "..#..", NULL};
 static const char *const star_b[] = {"#...#", ".#.#.", "..#..", ".#.#.", "#...#", NULL};
 
-static uint8_t mask[STRIP_W * STRIP_H];
+static struct {
+    uint8_t lum, alpha;
+} mask[STRIP_W * STRIP_H];
 static const lv_image_dsc_t mask_image = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.cf = LV_COLOR_FORMAT_A8,
+    .header.cf = LV_COLOR_FORMAT_AL88,
     .header.w = STRIP_W,
     .header.h = STRIP_H,
-    .header.stride = STRIP_W,
+    .header.stride = STRIP_W * 2,
     .data_size = sizeof(mask),
-    .data = mask,
+    .data = (const uint8_t *)mask,
 };
 static lv_obj_t *strip;
 static lv_obj_t *bongo;
@@ -113,6 +117,7 @@ static uint8_t held;           /* frames the modifiers have been held */
 static uint8_t linger;         /* frames until a visitor leaves BASE */
 static uint8_t puff;           /* frames left of the change-over sparkle */
 static uint8_t locks;
+static bool viet; /* Vietnamese input is on */
 static uint32_t tick;
 
 static struct {
@@ -121,10 +126,11 @@ static struct {
     bool right, slow;
     uint8_t attack; /* frames left of the leap */
     uint8_t hop;    /* frames left of the hop */
-    uint8_t scroll; /* frames until the paper is put away */
+    uint8_t scroll; /* frames until the cat stops rolling */
     bool scroll_up;
-    uint8_t paper; /* how far the text has rolled */
-} hunt = {.x = 44, .y = 34};
+    uint8_t roll; /* where the rolling cat is, plus 11 */
+    int angle;
+} hunt = {.x = 44, .y = 34, .roll = 84};
 static struct {
     char text[9];
     uint8_t age; /* frames since the key */
@@ -155,7 +161,8 @@ static void dot(int x, int y, bool on) {
     if (x < 0 || x >= STRIP_W || y < STRIP_Y || y >= STRIP_Y + STRIP_H || (y >= 46 && x < 62)) {
         return;
     }
-    mask[(y - STRIP_Y) * STRIP_W + x] = on ? 0xff : 0;
+    mask[(y - STRIP_Y) * STRIP_W + x].lum = on ? 0 : 0xff;
+    mask[(y - STRIP_Y) * STRIP_W + x].alpha = 0xff;
 }
 
 static void sprite(const char *const *rows, int x, int y, bool flip) {
@@ -202,6 +209,25 @@ static void box(int x0, int y0, int x1, int y1, bool fill) {
     }
 }
 
+/* A conical straw hat, w pixels to each side, leaning down to the right. */
+static void non_la(int cx, int top, int w, int h, int lean) {
+    if (!viet) {
+        return;
+    }
+    for (int x = -w; x <= w; x++) {
+        const int tilt = x * lean / w;
+        const int roof = LV_ABS(x) * h / w, brim = h + (w * w - x * x) * 2 / (w * w);
+        for (int y = roof; y <= brim; y++) {
+            const bool edge = y < roof + 2 || y == brim;
+            const bool weave = w > 12 && (y == h / 2 || y == h * 3 / 4 + 1) && x % 3;
+            dot(cx + x, top + y + tilt, edge || weave);
+        }
+    }
+}
+
+/* On the bongo cat, which leans on its desk. */
+static void bongo_hat(int dy) { non_la(CAT_X + 31, CAT_Y - 10 + dy, 20, 13, 3); }
+
 /* Text in the screen's own 8x8 font, enlarged k times. */
 static void text(const char *s, int x, int y, int k) {
     const lv_font_fmt_txt_dsc_t *font = lv_font_unscii_8.dsc;
@@ -227,35 +253,97 @@ static int left_edge(void) {
     return n ? (n + 3) * 9 + 1 : 3;
 }
 
+/* ---- stars ---- */
+
+static struct {
+    int x, y;   /* how far they have drifted */
+    int dx, dy; /* direction they stream against; 0 while just drifting */
+    uint8_t rush; /* frames of quicker drift after a key */
+} sky;
+
+static void step_stars(int dx, int dy) {
+    sky.dx = dx;
+    sky.dy = dy;
+    if (dx || dy) {
+        sky.x = (sky.x + 128 - dx * 6) % 128;
+        sky.y = (sky.y + 27 - dy * 3) % 27;
+    } else if (sky.rush || tick % 4 == 0) {
+        sky.x = (sky.x + 127) % 128;
+    }
+    if (sky.rush) {
+        sky.rush--;
+    }
+}
+
+/* Stars left of column right, some of them twinkling. */
+static void draw_stars(int right) {
+    static const uint8_t stars[10][2] = {{5, 3},   {19, 17}, {33, 8},  {46, 22}, {58, 1},
+                                         {71, 14}, {84, 25}, {97, 6},  {110, 19}, {122, 11}};
+    const int edge = left_edge();
+    for (int i = 0; i < 10; i++) {
+        const int x = (stars[i][0] + sky.x) % 128, y = STRIP_Y + (stars[i][1] + sky.y) % 27;
+        if (x > right || (edge > 3 && x < edge && y > 33)) {
+            continue;
+        }
+        dot(x, y, true);
+        for (int k = 1; k < 5 && sky.dx; k++) {
+            dot(x + sky.dx * k, y, true);
+        }
+        for (int k = 1; k < 3 && !sky.dx && sky.dy; k++) {
+            dot(x, y + sky.dy * k, true);
+        }
+        if (!sky.dx && !sky.dy && (tick / 8 + i * 3) % 10 == 0 && y > STRIP_Y && y < 45) {
+            dot(x - 1, y, true);
+            dot(x + 1, y, true);
+            dot(x, y - 1, true);
+            dot(x, y + 1, true);
+        }
+    }
+}
+
 /* ---- scenes ---- */
 
 #define ATTACK_FRAMES 9
 #define LEAP_FRAMES 5
 
-/* Scrolling: the cat reads a paper scroll that rolls along. */
-static void draw_paper(void) {
-    static const uint8_t ends[] = {78, 70, 76, 62, 80, 73};
-    const int x = 42;
-    for (int i = 0; i < 6; i++) {
-        const int y = 24 + (i * 4 + hunt.paper) % 24;
-        if (y > 25 && y < 41) {
-            line(x + 5, y, ends[i], y);
+static void spoke(int cx, int cy, int deg, int r0, int r1) {
+    line(cx + lv_trigo_sin(deg) * r0 / 32767, cy - lv_trigo_cos(deg) * r0 / 32767,
+         cx + lv_trigo_sin(deg) * r1 / 32767, cy - lv_trigo_cos(deg) * r1 / 32767);
+}
+
+static void edge_between(int cx, int cy, int deg0, int r0, int deg1, int r1) {
+    line(cx + lv_trigo_sin(deg0) * r0 / 32767, cy - lv_trigo_cos(deg0) * r0 / 32767,
+         cx + lv_trigo_sin(deg1) * r1 / 32767, cy - lv_trigo_cos(deg1) * r1 / 32767);
+}
+
+/* Scrolling: the cat curls up and rolls after the mouse, right for down. */
+static void draw_roll(void) {
+    const int dir = hunt.scroll_up ? -1 : 1;
+    const int cx = hunt.roll - 11, cy = 34, deg = hunt.angle;
+
+    draw_stars(127);
+    for (int i = 0; i < 24; i++) { /* the curled-up body */
+        edge_between(cx, cy, i * 15, 10, i * 15 + 15, 10);
+    }
+    if (viet) { /* the hat rolls along */
+        edge_between(cx, cy, deg - 62, 12, deg, 17);
+        edge_between(cx, cy, deg + 62, 12, deg, 17);
+        edge_between(cx, cy, deg - 62, 12, deg + 62, 12);
+    } else {
+        for (int side = -1; side <= 1; side += 2) { /* ears */
+            edge_between(cx, cy, deg + side * 18, 10, deg + side * 38, 15);
+            edge_between(cx, cy, deg + side * 58, 10, deg + side * 38, 15);
         }
     }
-    line(x + 1, 24, x + 1, 41);
-    line(x + 42, 24, x + 42, 41);
-    for (int i = 0; i < 2; i++) {
-        const int y = i ? 42 : 20;
-        box(x - 2, y, x + 45, y + 3, false);
-        box(x - 4, y + 1, x - 3, y + 2, true);
-        box(x + 46, y + 1, x + 47, y + 2, true);
+    spoke(cx, cy, deg - 55, 3, 6); /* eyes */
+    spoke(cx, cy, deg + 55, 3, 6);
+    spoke(cx, cy, deg + 180, 2, 3); /* nose */
+    edge_between(cx, cy, deg + 130, 7, deg + 180, 7); /* tail round the belly */
+    edge_between(cx, cy, deg + 180, 7, deg + 235, 7);
+    for (int i = 0; i < 3; i++) { /* dust */
+        dot(cx - dir * (13 + i * 4 + tick % 3), 43 - (tick + i) % 3, true);
     }
-    for (int i = 0; i < 5; i++) { /* arrow beside the paper */
-        const int y = hunt.scroll_up ? 25 + i : 33 - i;
-        line(30 - i, y, 30 + i, y);
-    }
-    sprite(tick / 2 % 2 ? tail_a : tail_b, 110, 42, false);
-    sprite(sit, 97, 35, false);
+    sprite(tick % 2 ? mouse_a : mouse_b, dir > 0 ? cx + 17 : cx - 35, 36, dir > 0);
 }
 
 static void draw_hunt(void) {
@@ -265,16 +353,20 @@ static void draw_hunt(void) {
     const int leap = ATTACK_FRAMES - hunt.attack;
 
     if (hunt.attack && leap < LEAP_FRAMES) {
+        draw_stars(127);
         sprite(pounce, 90 + (hunt.x - 96) * leap / (LEAP_FRAMES - 1), 33 - arc[leap], false);
+        non_la(96 + (hunt.x - 96) * leap / (LEAP_FRAMES - 1), 29 - arc[leap], 9, 6, 0);
         return;
     }
     if (hunt.scroll && !hunt.attack) {
-        draw_paper();
+        draw_roll();
         return;
     }
+    draw_stars(127);
     sprite(hunt.dir && tick % 2 ? mouse_b : mouse_a, hunt.x, hunt.y, hunt.right);
     if (hunt.slow) {
         sprite(stalk, 90 + tick / 4 % 2, 42, false);
+        non_la(96 + tick / 4 % 2, 38, 9, 6, 0);
         return;
     }
     if (hunt.attack) {
@@ -283,9 +375,10 @@ static void draw_hunt(void) {
             line(x, y, x + rays[i][0] / 3, y + rays[i][1] / 3);
         }
     }
-    const int up = hunt.hop == 2 ? 6 : hunt.hop ? 3 : 0;
+    const int up = hunt.hop == 2 ? 2 : hunt.hop ? 1 : 0;
     sprite(tick / 5 % 2 ? tail_a : tail_b, 110, 42 - up, false);
     sprite(sit, 97, 35 - up, false);
+    non_la(103, 30 - up, 10, 7, 0);
 }
 
 static void step_hunt(void) {
@@ -295,7 +388,9 @@ static void step_hunt(void) {
     }
     if (hunt.scroll) {
         hunt.scroll--;
-        hunt.paper = (hunt.paper + (hunt.scroll_up ? 2 : 22)) % 24;
+        /* Six pixels along is a turn of 34 degrees; off one side, back on the other. */
+        hunt.roll = (hunt.roll + (hunt.scroll_up ? 144 : 6)) % 150;
+        hunt.angle = (hunt.angle + (hunt.scroll_up ? 326 : 34)) % 360;
     }
     if (hunt.attack) {
         hunt.attack--;
@@ -316,7 +411,11 @@ static void draw_wizard(bool cast, int *tx, int *ty) {
     *tx = cast ? 76 : 72;
     *ty = cast ? 28 : 40;
     bongo_picture(cast ? &bongo_cat_left1 : &bongo_cat_both1);
-    sprite(hat, 98, 20, false);
+    if (viet) {
+        bongo_hat(0);
+    } else {
+        sprite(hat, 98, 20, false);
+    }
     for (int i = 0; i < 2; i++) {
         line(91, 46 + i, *tx + (cast ? 3 : 4), *ty + (cast ? 4 : 2) + i);
     }
@@ -327,6 +426,7 @@ static void draw_spell(void) {
     const int n = strlen(spell.text);
     int tx, ty;
 
+    draw_stars(CAT_X - 2);
     draw_wizard(n && spell.age < 3, &tx, &ty);
     if (!n) {
         return;
@@ -361,6 +461,7 @@ static void draw_charge(void) {
     } names[] = {{CTRL, "CTL"}, {SHIFT, "SFT"}, {ALT, "ALT"}, {GUI, "WIN"}};
     int tx, ty, n = 0;
 
+    draw_stars(CAT_X - 2);
     draw_wizard(true, &tx, &ty);
     for (int i = 0; i < 4; i++) {
         if (!(mods & names[i].mask)) {
@@ -376,7 +477,9 @@ static void draw_charge(void) {
 
 /* Backspace: paws bat letters off the desk. */
 static void draw_swat(void) {
+    draw_stars(CAT_X - 2);
     bongo_picture((act.age / 2 + act.paw) % 2 ? &bongo_cat_left2 : &bongo_cat_right2);
+    bongo_hat(0);
     for (int i = 0; i < 3; i++) {
         /* One tile after another; the later ones only while the key is held. */
         const int f = act.age - i * 3;
@@ -392,14 +495,14 @@ static void draw_swat(void) {
 
 /* Enter: both paws slam the desk. */
 static void draw_slam(void) {
-    const int x = LV_MAX(30, left_edge()), drop = act.age < 2 ? 4 - act.age * 2 : 0;
+    const int x = LV_MAX(52, left_edge()), drop = act.age < 1 ? 2 : 0;
+    draw_stars(CAT_X - 2);
     bongo_picture(act.age < 1 ? &bongo_cat_none : &bongo_cat_both2);
-    for (int i = 0; i < 3; i++) {
-        line(x + 4, 36 + i - drop, x + 30, 36 + i - drop);
-        line(x + 28 + i, 24 - drop, x + 28 + i, 36 - drop);
-    }
-    for (int i = 0; i < 8; i++) {
-        line(x + i, 37 - i - drop, x + i, 37 + i - drop);
+    bongo_hat(act.age < 1 ? -1 : 0);
+    line(x + 1, 38 - drop, x + 11, 38 - drop);
+    line(x + 11, 32 - drop, x + 11, 38 - drop);
+    for (int i = 0; i < 4; i++) {
+        line(x + i, 38 - i - drop, x + i, 38 + i - drop);
     }
     if (act.age > 0 && act.age < 4) {
         const int d = act.age * 2;
@@ -425,12 +528,14 @@ static void shifted_cat(int dy) {
         }
     }
     line(CAT_X, CAT_Y + 12, CAT_X + 49, CAT_Y + 21);
+    bongo_hat(LV_MIN(dy, 8)); /* the hat never goes below the desk */
 }
 
 /* Space: a small hop on the spot. */
 static void draw_hop(void) {
-    static const int8_t height[] = {-3, -6, -3};
+    static const int8_t height[] = {-1, -2, -1};
     const int dy = height[LV_MIN(act.age, sizeof(height) - 1)];
+    draw_stars(CAT_X - 2);
     shifted_cat(dy);
     line(CAT_X + 11, CAT_Y + 14 + dy, CAT_X + 41, CAT_Y + 19 + dy); /* belly */
 }
@@ -438,20 +543,31 @@ static void draw_hop(void) {
 /* Esc: the cat drops behind the desk and peeks out again. */
 static void draw_duck(void) {
     static const int8_t depth[] = {4, 9, 16, 16, 9, 9, 4, 4, 4, 2};
+    draw_stars(CAT_X - 2);
     shifted_cat(depth[LV_MIN(act.age, sizeof(depth) - 1)]);
     if (act.age > 1 && act.age < 6) {
         text("!", 98, 20, 1);
     }
 }
 
-/* Tab: the cat dashes across. */
-static void draw_dash(void) {
-    const int x = act.back ? 110 - act.age * 22 : -14 + act.age * 22;
-    for (int i = 0; i < 3; i++) {
-        const int tail = act.back ? x + 36 + i * 3 : x - 16 - i * 3;
-        line(tail, 27 + i * 4, tail + 12, 27 + i * 4);
+/* Tab: the cat measures out the gap; Shift+Tab reels it back in. */
+static void draw_measure(void) {
+    static const uint8_t reach[] = {12, 30, 46, 58, 58, 58, 40, 16};
+    const int last = sizeof(reach) - 1, step = LV_MIN(act.age, last);
+    const int from = 74, full = reach[act.back ? last - step : step];
+    const int end = LV_MAX(from - full, left_edge());
+
+    draw_stars(CAT_X - 2);
+    bongo_picture(step % 4 < 2 ? &bongo_cat_left2 : &bongo_cat_both1);
+    bongo_hat(0);
+    box(from, 31, from + 11, 42, false); /* the case */
+    box(from + 4, 35, from + 7, 38, false);
+    line(end, 37, from, 37); /* the tape */
+    line(end, 42, from, 42);
+    line(end, 35, end, 44);
+    for (int x = from - 4, i = 1; x > end + 1; x -= 4, i++) {
+        line(x, 38, x, i % 3 ? 39 : 40);
     }
-    sprite(pounce, x, 25 + act.age % 2 * 2, !act.back);
 }
 
 static void draw_act(void) {
@@ -466,7 +582,7 @@ static void draw_act(void) {
         draw_swat();
         break;
     case 0x2b:
-        draw_dash();
+        draw_measure();
         break;
     case 0x2c:
         draw_hop();
@@ -513,39 +629,16 @@ static void draw_calc(void) {
     bongo_picture(!calc.press ? &bongo_cat_both1
                   : calc.paw  ? &bongo_cat_left2
                               : &bongo_cat_right2);
+    bongo_hat(0);
     sprite(glasses, CAT_X + 17, CAT_Y + 7, false);
 }
 
 static void draw_fly(void) {
-    /* Stars stream past against the direction of flight. */
-    static const uint8_t stars[10][2] = {{5, 3},   {19, 17}, {33, 8},  {46, 22}, {58, 1},
-                                         {71, 14}, {84, 25}, {97, 6},  {110, 19}, {122, 11}};
-    static int sx, sy;
-    const int dx = !!(fly.dir & RIGHT) - !!(fly.dir & LEFT);
-    const int dy = !!(fly.dir & DOWN) - !!(fly.dir & UP);
-    static uint32_t last;
-    if (last != tick) {
-        last = tick;
-        sx = (sx + 128 - dx * 6 + (dx || dy ? 0 : fly.left ? 1 : -1)) % 128;
-        sy = (sy + 27 - dy * 3) % 27;
-    }
-    for (int i = 0; i < 10; i++) {
-        const int x = (stars[i][0] + sx) % 128, y = STRIP_Y + (stars[i][1] + sy) % 27;
-        if (x < left_edge() && left_edge() > 3 && y > 34) {
-            continue;
-        }
-        dot(x, y, true);
-        for (int k = 1; k < 5 && (dx || dy); k++) {
-            if (dx) {
-                dot(x + dx * k, y, true);
-            } else if (k < 3) {
-                dot(x, y + dy * k, true);
-            }
-        }
-    }
+    draw_stars(127);
     sprite(fly.dir || tick % 2 ? (tick % 2 ? flame_a : flame_b) : flame_b,
            fly.left ? fly.x + 24 : fly.x - 4, fly.y + 9, fly.left);
     sprite(rocket, fly.x, fly.y, fly.left);
+    non_la(fly.left ? fly.x + 11 : fly.x + 14, fly.y - 4, 9, 6, 0);
     if (scene == SCENE_FUNC && fly.show && fly.label) {
         const int k = strlen(fly.label) < 4 ? 2 : 1;
         const int w = strlen(fly.label) * 9 * k;
@@ -561,7 +654,7 @@ static void draw_fly(void) {
 static void step_fly(void) {
     /* Drift towards the side being flown to, and back home when idle. */
     const int tx = fly.dir & LEFT ? 62 : fly.dir & RIGHT ? 98 : 84;
-    const int ty = fly.dir & UP ? 19 : fly.dir & DOWN ? 34 : 26;
+    const int ty = fly.dir & UP ? (viet ? 23 : 19) : fly.dir & DOWN ? 34 : 26;
     fly.x += LV_CLAMP(-4, tx - fly.x, 4);
     fly.y += LV_CLAMP(-3, ty - fly.y, 3);
     if (fly.show) {
@@ -591,9 +684,14 @@ static void render(void) {
         draw_act();
         break;
     case SCENE_LEAVE:
+        draw_stars(CAT_X - 2);
         bongo_picture(&bongo_cat_both1);
+        bongo_hat(0);
         break;
-    default:
+    case SCENE_NONE:
+        draw_stars(CAT_X - 2);
+        bongo_hat(0); /* on top of the animated bongo cat */
+        lv_obj_invalidate(strip);
         return;
     }
     if (puff) {
@@ -609,20 +707,17 @@ static void show(enum scene next) {
     scene = next;
     puff = 3;
     if (scene == SCENE_NONE) {
-        lv_obj_add_flag(strip, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(bongo, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(bongo, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(strip, LV_OBJ_FLAG_HIDDEN);
-        render();
     }
+    render();
 }
 
 /* BASE only: brings another cat on stage for a number of frames. */
 static void visit(enum scene next, uint8_t frames) {
     linger = frames;
     show(next);
-    lv_timer_resume(timer);
 }
 
 static void step_base(void) {
@@ -656,8 +751,6 @@ static void step_base(void) {
         if (++held > HELD_MIN && (scene == SCENE_NONE || scene == SCENE_LEAVE)) {
             visit(SCENE_CHARGE, 0);
         }
-    } else if (scene == SCENE_NONE) {
-        lv_timer_pause(timer); /* nothing moves on BASE */
     }
 }
 
@@ -676,6 +769,16 @@ static void on_frame(lv_timer_t *t) {
     }
     if (layer_scene == SCENE_NONE) {
         step_base();
+    }
+    if (scene == SCENE_FUNC) {
+        step_stars(!!(fly.dir & RIGHT) - !!(fly.dir & LEFT), !!(fly.dir & DOWN) - !!(fly.dir & UP));
+    } else if (scene == SCENE_MOUSE && hunt.scroll) {
+        step_stars(hunt.scroll_up ? -1 : 1, 0);
+    } else {
+        step_stars(0, 0);
+        if (scene == SCENE_NONE && !sky.rush && tick % 4) {
+            return; /* on BASE, redraw only when the stars move */
+        }
     }
     render();
 }
@@ -699,8 +802,6 @@ static bool create(void) {
     }
     strip = lv_image_create(screen);
     lv_image_set_src(strip, &mask_image);
-    lv_obj_set_style_image_recolor(strip, lv_color_black(), 0);
-    lv_obj_set_style_image_recolor_opa(strip, LV_OPA_COVER, 0);
     lv_obj_set_pos(strip, 0, STRIP_Y);
     timer = lv_timer_create(on_frame, FRAME_MS, NULL);
     return true;
@@ -740,10 +841,22 @@ void cat_layer(uint8_t layer) {
     spell.text[0] = 0;
     memset(calc.text, 0, sizeof(calc.text));
     show(next == SCENE_NONE ? SCENE_LEAVE : next);
-    lv_timer_resume(timer);
 }
 
-void cat_locks(uint8_t indicators) { locks = indicators & 7; }
+void cat_locks(uint8_t indicators) {
+    const bool now = indicators & 0x10;
+    locks = indicators & 7;
+    if (now == viet || !create()) {
+        return;
+    }
+    viet = now;
+    if (scene == SCENE_NONE) {
+        show(SCENE_LEAVE); /* a sparkle as the hat comes on or off */
+    } else {
+        puff = 3;
+        render();
+    }
+}
 
 static void hold(uint8_t *dir, uint8_t bit, bool pressed) {
     *dir = pressed ? *dir | bit : *dir & ~bit;
@@ -963,7 +1076,7 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
     }
     mods_used = true;
     if (usage >= 0x28 && usage <= 0x2c) { /* Enter, Esc, Backspace, Tab, Space */
-        static const uint8_t frames[] = {6, 9, 6, 6, 2};
+        static const uint8_t frames[] = {6, 9, 6, 7, 2};
         act.usage = usage;
         act.age = 0;
         act.back = with & SHIFT;
@@ -976,7 +1089,8 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
         render();
         return;
     }
-    /* Plain typing: straight back to the bongo cat. */
+    /* Plain typing: straight back to the bongo cat, with the stars picking up speed. */
+    sky.rush = 4;
     if (scene == SCENE_ACT) {
         if (act.usage != 0x2c) { /* a hop is short enough to finish */
             show(SCENE_NONE);
@@ -998,8 +1112,7 @@ void cat_key(uint8_t usage, uint8_t with, bool pressed) {
             mods_used = false;
             held = 0;
             if (layer_scene == SCENE_NONE && create()) {
-                lv_timer_resume(timer);
-            }
+                        }
         }
         return;
     }

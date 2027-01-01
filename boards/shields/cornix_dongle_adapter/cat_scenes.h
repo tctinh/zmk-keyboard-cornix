@@ -5,6 +5,8 @@
 
 /* Call these only from the display thread. */
 void cat_layer(uint8_t layer);
+/* Lock lights from the computer. Bit 4, the otherwise unused Kana light, means
+ * Vietnamese input is on: see tools/cornix-lang. */
 void cat_locks(uint8_t indicators);
 void cat_position(uint8_t position, bool pressed);
 void cat_click(void);

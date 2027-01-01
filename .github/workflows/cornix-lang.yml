@@ -1,0 +1,27 @@
+name: Check cornix-lang
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/cornix-lang/**"
+      - ".github/workflows/cornix-lang.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcrun swiftc -O -warnings-as-errors tools/cornix-lang/mac/cornix-lang.swift -o cornix-lang
+      # There is no dongle here, so only the language part can answer.
+      - run: ./cornix-lang --status || true
+      - run: ./cornix-lang --status | grep -q "Language:"
+      - run: sh -n tools/cornix-lang/mac/install.sh
+      - run: |
+          sh tools/cornix-lang/mac/install.sh
+          plutil -lint ~/Library/LaunchAgents/local.cornix-lang.plist
+          sleep 3
+          launchctl print "gui/$(id -u)/local.cornix-lang" | grep -E "state|last exit"
+          sh tools/cornix-lang/mac/uninstall.sh

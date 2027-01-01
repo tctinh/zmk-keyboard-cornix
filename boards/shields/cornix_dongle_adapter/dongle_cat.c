@@ -13,6 +13,7 @@
 #include <zmk/events/keycode_state_changed.h>
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/events/position_state_changed.h>
+#include <zmk/hid_indicators.h>
 #include <zmk/keymap.h>
 
 #include "cat_scenes.h"
@@ -54,6 +55,8 @@ static void cat_work_cb(struct k_work *work) {
     }
     /* Ends on the right scene even if a burst of keys overflowed the queue. */
     cat_layer(zmk_keymap_highest_layer_active());
+    /* Lights set before the screen was ready did not raise an event here. */
+    cat_locks(zmk_hid_indicators_get_current_profile());
 }
 
 K_WORK_DEFINE(cat_work, cat_work_cb);

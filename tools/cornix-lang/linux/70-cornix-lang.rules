@@ -1,0 +1,3 @@
+# Lets you switch the Cornix dongle's Kana light without root. This gives access
+# to that one light only, not to anything typed.
+ACTION!="remove", SUBSYSTEM=="leds", KERNEL=="input*::kana", ATTRS{id/vendor}=="1d50", ATTRS{id/product}=="615e", RUN+="/bin/chmod 0666 /sys%p/brightness"

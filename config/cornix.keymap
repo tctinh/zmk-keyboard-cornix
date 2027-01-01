@@ -37,6 +37,8 @@
     tapping-term-ms = <250>;
     flavor = "balanced";
     require-prior-idle-ms = <120>;
+    // Tap, then press again and hold: repeats the tapped key (Up or /).
+    quick-tap-ms = <200>;
     // Other hand and thumb keys can resolve an intentional Shift chord.
     hold-trigger-key-positions = <0 1 2 3 4 5 12 13 14 15 16 17 24 25 26 27 28 29 30 38 39 40 41 42 43 44 45 46>;
     hold-trigger-on-release;
@@ -300,13 +302,13 @@
             bindings = <&kp LC(W)>;
         }; // Q + Tab -> Ctrl+W
 
-        combo_close_window {
+        combo_close_tab_esc {
             timeout-ms = <50>;
             require-prior-idle-ms = <150>;
             layers = <0 4>;
             key-positions = <0 1>;
-            bindings = <&kp LA(F4)>;
-        }; // Q + Esc -> Alt+F4
+            bindings = <&kp LC(W)>;
+        }; // Q + Esc -> Ctrl+W
 
         combo_mouse_mode {
             timeout-ms = <50>;
@@ -323,14 +325,6 @@
             key-positions = <20 21>;
             bindings = <&mkp MB2>;
         }; // K + L -> right click
-
-        combo_delete {
-            timeout-ms = <50>;
-            require-prior-idle-ms = <150>;
-            layers = <0 4>;
-            key-positions = <9 10>;
-            bindings = <&kp DEL>;
-        }; // O + P -> Delete
 
         combo_caps_word_up {
             timeout-ms = <50>;
