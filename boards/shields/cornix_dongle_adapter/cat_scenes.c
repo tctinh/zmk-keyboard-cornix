@@ -116,6 +116,8 @@ static const lv_image_dsc_t sky_image = {
     .data = sky_mask,
 };
 static lv_obj_t *sky_layer;
+static lv_obj_t *degrees;
+static int temperature;
 static lv_obj_t *strip;
 static lv_obj_t *bongo;
 static lv_timer_t *timer;
@@ -306,11 +308,43 @@ static bool behind_bongo(int x, int y) {
     return x >= CAT_X && x < CAT_X + 50 && y + 2 >= CAT_Y + top[x - CAT_X];
 }
 
+#define THERMO_X 41
+#define THERMO_Y 4
+
+static void sky_dot(int x, int y) { sky_mask[y * STRIP_W + x] = 0xff; }
+
+/* A thermometer that fills up between 30 and 90 degrees, and the degree sign. The
+ * number itself is a label. */
+static void draw_thermometer(void) {
+    static const char *const glass[] = {"..#..", ".#.#.", ".#.#.", ".#.#.", ".#.#.", ".#.#.",
+                                        ".#.#.", "##.##", "#####", "#####", ".###.", NULL};
+    if (!temperature) {
+        return;
+    }
+    for (int y = 0; glass[y]; y++) {
+        for (int x = 0; x < 5; x++) {
+            if (glass[y][x] == '#') {
+                sky_dot(THERMO_X + x, THERMO_Y + y);
+            }
+        }
+    }
+    const int full = LV_CLAMP(0, (temperature - 30) / 10 + 1, 7);
+    for (int i = 0; i < full; i++) {
+        sky_dot(THERMO_X + 2, THERMO_Y + 7 - i);
+    }
+    const int x = THERMO_X + 8 + 9 * (temperature > 99 ? 3 : 2);
+    sky_dot(x + 1, THERMO_Y + 1);
+    sky_dot(x, THERMO_Y + 2);
+    sky_dot(x + 2, THERMO_Y + 2);
+    sky_dot(x + 1, THERMO_Y + 3);
+}
+
 /* One dot of a star, anywhere on the screen where it does not disturb any text. */
 static void star_dot(int x, int y, bool with_bongo) {
     const int edge = left_edge();
     if (x < 0 || x >= STRIP_W || y < 0 || y >= SCREEN_H || (with_bongo && behind_bongo(x, y)) ||
         (y < STRIP_Y && x >= 82) ||                     /* battery levels */
+        (temperature && y < THERMO_Y + 13 && x >= THERMO_X - 2 && x < THERMO_X + 41) ||
         (y >= STRIP_Y + STRIP_H && x >= CAT_X - 1) ||   /* layer name */
         (edge > 3 && x < edge && y > 33 && y < 47)) {   /* lock lights */
         return;
@@ -342,6 +376,7 @@ static void draw_stars(bool with_bongo) {
             star_dot(x, y + 1, with_bongo);
         }
     }
+    draw_thermometer();
     lv_obj_invalidate(sky_layer);
 }
 
@@ -858,6 +893,9 @@ static bool create(void) {
     lv_obj_set_style_image_recolor_opa(sky_layer, LV_OPA_COVER, 0);
     lv_obj_set_pos(sky_layer, 0, 0);
     lv_obj_move_to_index(sky_layer, 0);
+    degrees = lv_label_create(screen);
+    lv_label_set_text(degrees, "");
+    lv_obj_set_pos(degrees, THERMO_X + 8, THERMO_Y + 2);
     strip = lv_image_create(screen);
     lv_image_set_src(strip, &mask_image);
     lv_obj_set_pos(strip, 0, STRIP_Y);
@@ -899,6 +937,23 @@ void cat_layer(uint8_t layer) {
     spell.text[0] = 0;
     memset(calc.text, 0, sizeof(calc.text));
     show(next == SCENE_NONE ? SCENE_LEAVE : next);
+}
+
+void cat_temperature(int celsius) {
+    celsius = LV_CLAMP(0, celsius, 199);
+    if (celsius && celsius < 10) {
+        celsius = 10; /* two digits wide */
+    }
+    if (celsius == temperature || !create()) {
+        return;
+    }
+    temperature = celsius;
+    if (celsius) {
+        lv_label_set_text_fmt(degrees, "%d", celsius);
+    } else {
+        lv_label_set_text(degrees, "");
+    }
+    render();
 }
 
 void cat_locks(uint8_t indicators) {

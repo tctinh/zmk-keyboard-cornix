@@ -1,5 +1,5 @@
 [Unit]
-Description=Show the input language on the Cornix dongle
+Description=Show the input language and CPU temperature on the Cornix dongle
 PartOf=graphical-session.target
 After=graphical-session.target
 

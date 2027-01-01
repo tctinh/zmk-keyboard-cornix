@@ -1,7 +1,7 @@
 // Tells the Cornix dongle when Vietnamese input is on, so its cat wears a non la.
 //
 // The signal is the keyboard's Kana light, which the dongle has but nothing else
-// uses. Nothing you type is read, but macOS guards every keyboard connection with
+// uses. Its Compose light tells the dongle that this is a Mac, for its symbols. Nothing you type is read, but macOS guards every keyboard connection with
 // its Input Monitoring permission, so it will ask for that.
 //
 //   cornix-lang            keep watching (the installed service runs this)
@@ -68,9 +68,9 @@ func dongles() -> [IOHIDDevice] {
 }
 
 @discardableResult
-func setLight(_ device: IOHIDDevice, _ on: Bool) -> Bool {
+func setLight(_ device: IOHIDDevice, _ usage: Int, _ on: Bool) -> Bool {
     let match = [
-        kIOHIDElementUsagePageKey: kHIDPage_LEDs, kIOHIDElementUsageKey: kHIDUsage_LED_Kana,
+        kIOHIDElementUsagePageKey: kHIDPage_LEDs, kIOHIDElementUsageKey: usage,
     ]
     let elements =
         IOHIDDeviceCopyMatchingElements(
@@ -80,6 +80,13 @@ func setLight(_ device: IOHIDDevice, _ on: Bool) -> Bool {
     let value = IOHIDValueCreateWithIntegerValue(
         kCFAllocatorDefault, light, mach_absolute_time(), on ? 1 : 0)
     return IOHIDDeviceSetValue(device, light, value) == kIOReturnSuccess
+}
+
+/// The language, and that this is a Mac.
+@discardableResult
+func send(_ device: IOHIDDevice, vietnamese: Bool) -> Bool {
+    let mac = setLight(device, kHIDUsage_LED_Compose, true)
+    return setLight(device, kHIDUsage_LED_Kana, vietnamese) && mac
 }
 
 // MARK: - Commands
@@ -103,7 +110,7 @@ func setOnce(_ on: Bool) -> Int32 {
     _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
     _ = startManager()
     let found = dongles()
-    let done = !found.isEmpty && found.allSatisfy { setLight($0, on) }
+    let done = !found.isEmpty && found.allSatisfy { send($0, vietnamese: on) }
     print(found.isEmpty ? "Dongle not found." : done ? "Done." : "macOS refused. Check Input Monitoring.")
     return done ? 0 : 1
 }
@@ -118,7 +125,7 @@ func update() {
     let on = isVietnamese()
     let found = Set(dongles())
     if on == shown && found == sentTo && Date().timeIntervalSince(sentAt) < 10 { return }
-    for device in found { setLight(device, on) }
+    for device in found { send(device, vietnamese: on) }
     shown = on
     sentTo = found
     sentAt = Date()

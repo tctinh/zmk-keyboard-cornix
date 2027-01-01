@@ -1,0 +1,65 @@
+/*
+ * SPDX-License-Identifier: MIT
+ *
+ * Super and Alt as they are written on Linux, to go with the Mac symbols that
+ * dongle_display brings along.
+ */
+#include <lvgl.h>
+
+static const LV_ATTRIBUTE_MEM_ALIGN uint8_t super_map[] = {
+    0xff, 0xff, 0xff, 0xff, /* background */
+    0x00, 0x00, 0x00, 0xff, /* symbol */
+    0x02, 0x00,
+    0x07, 0x00,
+    0x0f, 0x80,
+    0x07, 0x00,
+    0x22, 0x20,
+    0x70, 0x70,
+    0xf8, 0xf8,
+    0x70, 0x70,
+    0x22, 0x20,
+    0x07, 0x00,
+    0x0f, 0x80,
+    0x07, 0x00,
+    0x02, 0x00,
+    0x00, 0x00,
+};
+
+const lv_image_dsc_t super_icon = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.w = 14,
+    .header.h = 14,
+    .header.stride = 2,
+    .data_size = sizeof(super_map),
+    .data = super_map,
+};
+
+static const LV_ATTRIBUTE_MEM_ALIGN uint8_t alternate_map[] = {
+    0xff, 0xff, 0xff, 0xff, /* background */
+    0x00, 0x00, 0x00, 0xff, /* symbol */
+    0x00, 0x00,
+    0x00, 0x00,
+    0x00, 0xf0,
+    0x01, 0xf0,
+    0x01, 0x80,
+    0x03, 0x00,
+    0x03, 0x00,
+    0x06, 0x00,
+    0x06, 0x00,
+    0x0c, 0x00,
+    0x3c, 0xf0,
+    0x38, 0xf0,
+    0x00, 0x00,
+    0x00, 0x00,
+};
+
+const lv_image_dsc_t alternate_icon = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.w = 14,
+    .header.h = 14,
+    .header.stride = 2,
+    .data_size = sizeof(alternate_map),
+    .data = alternate_map,
+};

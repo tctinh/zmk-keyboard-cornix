@@ -4,10 +4,17 @@
  * Passes ZMK events to the cat scenes. Events arrive on other threads, so they
  * are queued here and handled on the display thread, where LVGL may be used.
  */
+#include <stdlib.h>
+#include <string.h>
+
+#include <zephyr/device.h>
+#include <zephyr/drivers/uart.h>
+#include <zephyr/init.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
 
 #include <zmk/display.h>
+#include <zmk/endpoints.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/hid_indicators_changed.h>
 #include <zmk/events/keycode_state_changed.h>
@@ -17,6 +24,10 @@
 #include <zmk/keymap.h>
 
 #include "cat_scenes.h"
+#include "modifier_symbols.h"
+
+/* The otherwise unused Compose light: the computer is a Mac. See tools/cornix-lang. */
+#define MAC BIT(3)
 
 enum cat_event_type { CAT_LAYER, CAT_LOCKS, CAT_POSITION, CAT_KEY, CAT_CLICK, CAT_SCROLL };
 
@@ -28,6 +39,8 @@ struct cat_event {
 };
 
 K_MSGQ_DEFINE(cat_events, sizeof(struct cat_event), 32, 1);
+
+static atomic_t cpu_temperature; /* of the computer on USB, 0 when not known */
 
 static void cat_work_cb(struct k_work *work) {
     struct cat_event e;
@@ -56,7 +69,13 @@ static void cat_work_cb(struct k_work *work) {
     /* Ends on the right scene even if a burst of keys overflowed the queue. */
     cat_layer(zmk_keymap_highest_layer_active());
     /* Lights set before the screen was ready did not raise an event here. */
-    cat_locks(zmk_hid_indicators_get_current_profile());
+    const zmk_hid_indicators_t lights = zmk_hid_indicators_get_current_profile();
+    cat_locks(lights);
+    modifier_symbols_set(lights & MAC);
+    /* It would be the wrong computer's while typing over Bluetooth. */
+    cat_temperature(zmk_endpoint_get_selected().transport == ZMK_TRANSPORT_USB
+                        ? atomic_get(&cpu_temperature)
+                        : 0);
 }
 
 K_WORK_DEFINE(cat_work, cat_work_cb);
@@ -119,3 +138,67 @@ ZMK_SUBSCRIPTION(dongle_cat, zmk_layer_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_keycode_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_position_state_changed);
 ZMK_SUBSCRIPTION(dongle_cat, zmk_hid_indicators_changed);
+
+/* ---- CPU temperature, over the USB serial port that ZMK Studio would use ---- */
+
+#if DT_HAS_CHOSEN(zmk_studio_rpc_uart) && !IS_ENABLED(CONFIG_ZMK_STUDIO)
+
+#define TEMPERATURE_EXPIRES K_SECONDS(30)
+
+static void set_temperature(int celsius) {
+    if (atomic_set(&cpu_temperature, celsius) != celsius && zmk_display_is_initialized()) {
+        k_work_submit_to_queue(zmk_display_work_q(), &cat_work);
+    }
+}
+
+static void temperature_expired(struct k_work *work) { set_temperature(0); }
+
+static K_WORK_DELAYABLE_DEFINE(temperature_expiry, temperature_expired);
+
+/* Lines look like "cpu 56". Anything else is ignored. */
+static void serial_char(char c) {
+    static char line[12];
+    static uint8_t length;
+
+    if (c != '\n') {
+        if (length < sizeof(line)) { /* a line that fills the buffer is too long */
+            line[length++] = c;
+        }
+        return;
+    }
+    if (length < sizeof(line)) {
+        line[length] = 0;
+        const int celsius = strncmp(line, "cpu ", 4) ? 0 : atoi(line + 4);
+        if (celsius > 0 && celsius < 150) {
+            set_temperature(celsius);
+            k_work_reschedule(&temperature_expiry, TEMPERATURE_EXPIRES);
+        }
+    }
+    length = 0;
+}
+
+static void serial_cb(const struct device *dev, void *user_data) {
+    uint8_t data[16];
+    int count;
+
+    while (uart_irq_update(dev) && uart_irq_rx_ready(dev) &&
+           (count = uart_fifo_read(dev, data, sizeof(data))) > 0) {
+        for (int i = 0; i < count; i++) {
+            serial_char(data[i]);
+        }
+    }
+}
+
+static int serial_init(void) {
+    const struct device *const dev = DEVICE_DT_GET(DT_CHOSEN(zmk_studio_rpc_uart));
+    if (!device_is_ready(dev)) {
+        return -ENODEV;
+    }
+    uart_irq_callback_user_data_set(dev, serial_cb, NULL);
+    uart_irq_rx_enable(dev);
+    return 0;
+}
+
+SYS_INIT(serial_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
+
+#endif

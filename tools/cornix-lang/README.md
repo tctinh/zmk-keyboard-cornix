@@ -1,7 +1,8 @@
 # cornix-lang
 
-Puts a nón lá on the dongle's cat while Vietnamese input is on. Install it on each
-computer; the dongle remembers the language of each one separately.
+Puts a nón lá on the dongle's cat while Vietnamese input is on, and shows the CPU
+temperature. Install it on each computer; the dongle remembers the language of each
+one separately.
 
 | | Install | Detects |
 |---|---|---|
@@ -13,4 +14,7 @@ computer; the dongle remembers the language of each one separately.
 - EVKey and similar Mac apps keep their state to themselves and are not detected.
 - It reads the name of the input method, never what you type. The language is sent
   through the keyboard's otherwise unused Kana light, over USB or Bluetooth.
+- The CPU temperature comes from Linux only, and only while you type over USB.
+- Super and Alt show as Mac symbols when the Mac helper is running, otherwise as
+  Linux ones.
 - `uninstall.sh` in the same folder removes it.

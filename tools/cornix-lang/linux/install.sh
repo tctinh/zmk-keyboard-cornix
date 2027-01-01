@@ -10,7 +10,7 @@ install -Dm755 cornix-lang.py "$HOME/.local/bin/cornix-lang"
 install -Dm644 cornix-lang.service "$HOME/.config/systemd/user/cornix-lang.service"
 sudo install -Dm644 70-cornix-lang.rules /etc/udev/rules.d/70-cornix-lang.rules
 sudo udevadm control --reload
-sudo udevadm trigger --action=change --subsystem-match=leds
+sudo udevadm trigger --action=change --subsystem-match=leds --subsystem-match=tty
 sudo udevadm settle
 systemctl --user daemon-reload
 systemctl --user enable cornix-lang.service

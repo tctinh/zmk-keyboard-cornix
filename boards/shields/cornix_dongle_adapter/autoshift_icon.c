@@ -6,6 +6,8 @@
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/keymap.h>
 
+#include "modifier_symbols.h"
+
 /* Index of auto_shift_layer in cornix.keymap. */
 #define AUTO_SHIFT_LAYER 4
 
@@ -26,6 +28,8 @@ extern struct modifier_symbol ms_alt;
 extern struct modifier_symbol ms_win;
 LV_IMG_DECLARE(opt_icon);
 LV_IMG_DECLARE(cmd_icon);
+LV_IMG_DECLARE(alternate_icon);
+LV_IMG_DECLARE(super_icon);
 
 static lv_obj_t *box;
 static lv_point_precise_t corners[5];
@@ -65,11 +69,21 @@ ZMK_DISPLAY_WIDGET_LISTENER(autoshift_icon, struct autoshift_state, autoshift_up
                             autoshift_get_state)
 ZMK_SUBSCRIPTION(autoshift_icon, zmk_layer_state_changed);
 
-/* Show Alt and Super as thin symbols that match Ctrl and Shift, instead of the word
- * and the Windows logo. Runs before the screen is built. */
+void modifier_symbols_set(bool mac) {
+    static bool shown;
+    if (mac == shown || ms_alt.symbol == NULL || ms_win.symbol == NULL) {
+        return;
+    }
+    shown = mac;
+    lv_image_set_src(ms_alt.symbol, mac ? &opt_icon : &alternate_icon);
+    lv_image_set_src(ms_win.symbol, mac ? &cmd_icon : &super_icon);
+}
+
+/* Start with the Linux symbols instead of the word ALT and the Windows logo. Runs
+ * before the screen is built. */
 static int modifier_symbols_init(void) {
-    ms_alt.symbol_dsc = &opt_icon;
-    ms_win.symbol_dsc = &cmd_icon;
+    ms_alt.symbol_dsc = &alternate_icon;
+    ms_win.symbol_dsc = &super_icon;
     return 0;
 }
 
