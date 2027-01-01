@@ -40,7 +40,7 @@
     tapping-term-ms = <250>;
     flavor = "balanced";
     require-prior-idle-ms = <120>;
-    // Tap, then press again and hold: repeats the tapped key (Up or /).
+    // Tap, then press again and hold: repeats Up.
     quick-tap-ms = <200>;
     // Other hand and thumb keys can resolve an intentional Shift chord.
     hold-trigger-key-positions = <0 1 2 3 4 5 12 13 14 15 16 17 24 25 26 27 28 29 30 38 39 40 41 42 43 44 45 46>;
@@ -397,7 +397,7 @@
             bindings = <
                 &kp ESC            &kp Q              &kp W              &kp E              &kp R              &kp T              &kp Y              &kp U              &kp I              &kp O              &kp P              &kp BSPC
                 &kp TAB            &kp A              &kp S              &kp D              &kp F              &kp G              &kp H              &kp J              &kp K              &kp L              &kp BSLH           &kp RET
-                &kp LSHFT          &kp Z              &kp X              &kp C              &kp V              &kp B              &kp LC(SPACE)      &tog 5             &kp N              &kp M              &kp COMMA          &kp DOT            &mt RSHFT UP       &mt RSHFT FSLH
+                &kp LSHFT          &kp Z              &kp X              &kp C              &kp V              &kp B              &kp LC(SPACE)      &tog 5             &kp N              &kp M              &kp COMMA          &kp DOT            &mt RSHFT UP       &kp FSLH
                 &kp LCTRL          &td_win            &kp LALT           &td_func           &num_bspc 1 BSPC   &kp SPACE          &num_space 1 SPACE &num_mode 1 1      &td_mouse          &kp LEFT           &kp DOWN           &kp RIGHT
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
@@ -455,7 +455,7 @@
             bindings = <
                 &trans             &trans             &mmv MOVE_UP       &trans             &trans             &trans             &trans             &mkp MB4           &mkp MB5           &trans             &trans             &trans
                 &trans             &mmv MOVE_LEFT     &mmv MOVE_DOWN     &mmv MOVE_RIGHT    &trans             &trans             &mkp MB3           &mkp MB1           &mkp MB2           &trans             &trans             &trans
-                &trans             &trans             &trans             &trans             &trans             &trans             &trans             &tog 5             &msc MOVE_Y(-20)   &kp PG_DN          &kp PG_UP          &msc MOVE_Y(20)    &trans             &trans
+                &trans             &trans             &trans             &trans             &trans             &trans             &trans             &tog 5             &trans             &trans             &msc MOVE_Y(-20)   &msc MOVE_Y(20)    &trans             &trans
                 &trans             &trans             &trans             &td_func_over      &num_bspc 6 BSPC   &mkp MB1           &num_space 6 SPACE &num_mode 6 6      &tog 5             &trans             &trans             &trans
             >;
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
