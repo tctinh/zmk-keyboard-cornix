@@ -17,7 +17,7 @@
 
 #include "cat_scenes.h"
 
-enum cat_event_type { CAT_LAYER, CAT_LOCKS, CAT_POSITION, CAT_KEY, CAT_CLICK };
+enum cat_event_type { CAT_LAYER, CAT_LOCKS, CAT_POSITION, CAT_KEY, CAT_CLICK, CAT_SCROLL };
 
 struct cat_event {
     uint8_t type;
@@ -47,6 +47,9 @@ static void cat_work_cb(struct k_work *work) {
         case CAT_CLICK:
             cat_click();
             break;
+        case CAT_SCROLL:
+            cat_scroll(e.pressed);
+            break;
         }
     }
     /* Ends on the right scene even if a burst of keys overflowed the queue. */
@@ -60,11 +63,20 @@ static void cat_send(const struct cat_event *e) {
     k_work_submit_to_queue(zmk_display_work_q(), &cat_work);
 }
 
-/* Mouse buttons only show up as input events. */
+/* Mouse buttons and scrolling only show up as input events. */
 static void cat_input(struct input_event *event, void *user_data) {
     if (event->type == INPUT_EV_KEY && event->value && event->code >= INPUT_BTN_0 &&
         event->code <= INPUT_BTN_2 && zmk_display_is_initialized()) {
         cat_send(&(struct cat_event){.type = CAT_CLICK});
+    } else if (event->type == INPUT_EV_REL && event->code == INPUT_REL_WHEEL && event->value &&
+               zmk_display_is_initialized()) {
+        /* Scrolling reports many times a second; the animation needs far fewer. */
+        static uint32_t last;
+        const uint32_t now = k_uptime_get_32();
+        if (now - last >= 50) {
+            last = now;
+            cat_send(&(struct cat_event){.type = CAT_SCROLL, .pressed = event->value > 0});
+        }
     }
 }
 

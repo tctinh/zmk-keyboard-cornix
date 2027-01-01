@@ -4,7 +4,7 @@
  * Cat animations for the dongle screen, one per layer. They replace the bongo
  * cat while NUM, FUNC, SYM or MOUSE is active. On BASE they appear for a moment:
  * the wizard for shortcuts and held modifiers, the rocket for the arrow keys and
- * the leap for clicks. Backspace, Enter, Esc and Tab each have a short act.
+ * the leap for clicks. Backspace, Enter, Esc, Tab and Space each have a short act.
  *
  * Everything is drawn into a small 8-bit mask that LVGL shows in the strip
  * between the status icons and the modifier icons.
@@ -120,6 +120,10 @@ static struct {
     uint8_t dir;
     bool right, slow;
     uint8_t attack; /* frames left of the leap */
+    uint8_t hop;    /* frames left of the hop */
+    uint8_t scroll; /* frames until the paper is put away */
+    bool scroll_up;
+    uint8_t paper; /* how far the text has rolled */
 } hunt = {.x = 44, .y = 34};
 static struct {
     char text[9];
@@ -228,6 +232,32 @@ static int left_edge(void) {
 #define ATTACK_FRAMES 9
 #define LEAP_FRAMES 5
 
+/* Scrolling: the cat reads a paper scroll that rolls along. */
+static void draw_paper(void) {
+    static const uint8_t ends[] = {78, 70, 76, 62, 80, 73};
+    const int x = 42;
+    for (int i = 0; i < 6; i++) {
+        const int y = 24 + (i * 4 + hunt.paper) % 24;
+        if (y > 25 && y < 41) {
+            line(x + 5, y, ends[i], y);
+        }
+    }
+    line(x + 1, 24, x + 1, 41);
+    line(x + 42, 24, x + 42, 41);
+    for (int i = 0; i < 2; i++) {
+        const int y = i ? 42 : 20;
+        box(x - 2, y, x + 45, y + 3, false);
+        box(x - 4, y + 1, x - 3, y + 2, true);
+        box(x + 46, y + 1, x + 47, y + 2, true);
+    }
+    for (int i = 0; i < 5; i++) { /* arrow beside the paper */
+        const int y = hunt.scroll_up ? 25 + i : 33 - i;
+        line(30 - i, y, 30 + i, y);
+    }
+    sprite(tick / 2 % 2 ? tail_a : tail_b, 110, 42, false);
+    sprite(sit, 97, 35, false);
+}
+
 static void draw_hunt(void) {
     static const int8_t arc[LEAP_FRAMES] = {0, 8, 12, 8, 0};
     static const int8_t rays[8][2] = {{12, 0}, {8, 7},   {0, 10}, {-8, 7},
@@ -236,6 +266,10 @@ static void draw_hunt(void) {
 
     if (hunt.attack && leap < LEAP_FRAMES) {
         sprite(pounce, 90 + (hunt.x - 96) * leap / (LEAP_FRAMES - 1), 33 - arc[leap], false);
+        return;
+    }
+    if (hunt.scroll && !hunt.attack) {
+        draw_paper();
         return;
     }
     sprite(hunt.dir && tick % 2 ? mouse_b : mouse_a, hunt.x, hunt.y, hunt.right);
@@ -249,12 +283,20 @@ static void draw_hunt(void) {
             line(x, y, x + rays[i][0] / 3, y + rays[i][1] / 3);
         }
     }
-    sprite(tick / 5 % 2 ? tail_a : tail_b, 110, 42, false);
-    sprite(sit, 97, 35, false);
+    const int up = hunt.hop == 2 ? 6 : hunt.hop ? 3 : 0;
+    sprite(tick / 5 % 2 ? tail_a : tail_b, 110, 42 - up, false);
+    sprite(sit, 97, 35 - up, false);
 }
 
 static void step_hunt(void) {
     const int step = hunt.slow ? 1 : 4;
+    if (hunt.hop) {
+        hunt.hop--;
+    }
+    if (hunt.scroll) {
+        hunt.scroll--;
+        hunt.paper = (hunt.paper + (hunt.scroll_up ? 2 : 22)) % 24;
+    }
     if (hunt.attack) {
         hunt.attack--;
         return;
@@ -368,11 +410,10 @@ static void draw_slam(void) {
     }
 }
 
-/* Esc: the cat drops behind the desk and peeks out again. */
-static void draw_duck(void) {
-    static const int8_t depth[] = {4, 9, 16, 16, 9, 9, 4, 4, 4, 2};
+/* The cat moved down behind the desk, or up off it. */
+static void shifted_cat(int dy) {
     const lv_image_dsc_t *img = &bongo_cat_none;
-    const int dy = depth[LV_MIN(act.age, sizeof(depth) - 1)], stride = (img->header.w + 7) / 8;
+    const int stride = (img->header.w + 7) / 8;
     for (int y = 0; y < img->header.h; y++) {
         for (int x = 0; x < img->header.w; x++) {
             /* The desk edge runs from the top left to the bottom right. */
@@ -384,6 +425,20 @@ static void draw_duck(void) {
         }
     }
     line(CAT_X, CAT_Y + 12, CAT_X + 49, CAT_Y + 21);
+}
+
+/* Space: a small hop on the spot. */
+static void draw_hop(void) {
+    static const int8_t height[] = {-3, -6, -3};
+    const int dy = height[LV_MIN(act.age, sizeof(height) - 1)];
+    shifted_cat(dy);
+    line(CAT_X + 11, CAT_Y + 14 + dy, CAT_X + 41, CAT_Y + 19 + dy); /* belly */
+}
+
+/* Esc: the cat drops behind the desk and peeks out again. */
+static void draw_duck(void) {
+    static const int8_t depth[] = {4, 9, 16, 16, 9, 9, 4, 4, 4, 2};
+    shifted_cat(depth[LV_MIN(act.age, sizeof(depth) - 1)]);
     if (act.age > 1 && act.age < 6) {
         text("!", 98, 20, 1);
     }
@@ -412,6 +467,9 @@ static void draw_act(void) {
         break;
     case 0x2b:
         draw_dash();
+        break;
+    case 0x2c:
+        draw_hop();
         break;
     }
 }
@@ -677,7 +735,8 @@ void cat_layer(uint8_t layer) {
     }
     layer_scene = next;
     hunt.dir = fly.dir = 0;
-    hunt.attack = fly.show = calc.press = 0;
+    hunt.attack = hunt.hop = hunt.scroll = 0;
+    fly.show = calc.press = 0;
     spell.text[0] = 0;
     memset(calc.text, 0, sizeof(calc.text));
     show(next == SCENE_NONE ? SCENE_LEAVE : next);
@@ -696,6 +755,14 @@ void cat_click(void) {
     }
     hunt.attack = ATTACK_FRAMES;
     visit(SCENE_MOUSE, ATTACK_FRAMES + 3);
+}
+
+/* MOUSE layer only, so that the knob leaves the bongo cat alone on BASE. */
+void cat_scroll(bool up) {
+    if (layer_scene == SCENE_MOUSE) {
+        hunt.scroll_up = up;
+        hunt.scroll = 7;
+    }
 }
 
 /* Key positions of the MOUSE layer. */
@@ -895,8 +962,8 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
         return;
     }
     mods_used = true;
-    if (usage >= 0x28 && usage <= 0x2b) { /* Enter, Esc, Backspace, Tab */
-        static const uint8_t frames[] = {6, 9, 6, 6};
+    if (usage >= 0x28 && usage <= 0x2c) { /* Enter, Esc, Backspace, Tab, Space */
+        static const uint8_t frames[] = {6, 9, 6, 6, 2};
         act.usage = usage;
         act.age = 0;
         act.back = with & SHIFT;
@@ -911,7 +978,9 @@ static void base_key(uint8_t usage, uint8_t with, bool pressed) {
     }
     /* Plain typing: straight back to the bongo cat. */
     if (scene == SCENE_ACT) {
-        show(SCENE_NONE);
+        if (act.usage != 0x2c) { /* a hop is short enough to finish */
+            show(SCENE_NONE);
+        }
         return;
     }
     if (scene != SCENE_NONE && scene != SCENE_LEAVE) {
@@ -958,6 +1027,13 @@ void cat_key(uint8_t usage, uint8_t with, bool pressed) {
             spell.text[0] = c;
             spell.text[1] = 0;
             render();
+        }
+        break;
+    case SCENE_MOUSE:
+        if (pressed && usage == 0x2c) {
+            hunt.hop = 3;
+        } else if (pressed && (usage == 0x4b || usage == 0x4e)) {
+            cat_scroll(usage == 0x4b);
         }
         break;
     default:
