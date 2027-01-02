@@ -313,17 +313,6 @@
                        <&macro_release &sl 7 &sl 6>;
         };
 
-        // Alt stays down until the keys are let go.
-        switch_window: switch_window {
-            compatible = "zmk,behavior-macro";
-            #binding-cells = <0>;
-            display-name = "Switch Window";
-            tap-ms = <20>;
-            wait-ms = <10>;
-            bindings = <&macro_press &os_kp CMD_SWITCH_MOD>, <&macro_tap &kp TAB>,
-                       <&macro_pause_for_release>, <&macro_release &os_kp CMD_SWITCH_MOD>;
-        };
-
     };
 
     combos {
@@ -355,15 +344,6 @@
             key-positions = <28 29>;
             bindings = <&kp RS(RET)>;
         }; // V + B -> Shift+Enter
-
-        combo_alt_tab {
-            timeout-ms = <50>;
-            require-prior-idle-ms = <150>;
-            layers = <0 1 2 3 4 5 6 7 8>;
-            key-positions = <12 13>;
-            slow-release;
-            bindings = <&switch_window>;
-        }; // Tab + A -> Alt+Tab. Keep A held and tap Tab for the next window.
 
         combo_close_tab {
             timeout-ms = <50>;
@@ -665,13 +645,13 @@
             sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>, <&vial_scroll_encoder>;
         };
 
-        // Commands. Esc close tab, A next tab, S screenshot of an area, D previous tab, F close window, Z undo, X cut,
+        // Commands. Esc close tab, A previous tab, S screenshot of an area, D next tab, F close window, Z undo, X cut,
         // C and V copy and paste in a terminal, B line break, L lock, N rename, M task manager (monitor).
         function_layer {
             display-name = "FUNC";
             bindings = <
                 &os_kp CMD_CLOSE_TAB    &kp F1                  &kp F2                  &kp F3                  &kp F4                  &kp F5                  &kp F6                  &kp F7                  &kp F8                  &kp F9                  &kp F10                 &kp F11
-                &trans                  &kp LC(TAB)             &os_kp CMD_SHOT_AREA    &kp LC(LS(TAB))         &os_kp CMD_CLOSE_WINDOW &os_kp CMD_LINE_END     &os_kp CMD_LINE_START   &kp PG_DN               &kp PG_UP               &os_kp CMD_LOCK         &os_kp CMD_SHOT_ALL     &kp F12
+                &trans                  &kp LC(LS(TAB))         &os_kp CMD_SHOT_AREA    &kp LC(TAB)             &os_kp CMD_CLOSE_WINDOW &os_kp CMD_LINE_END     &os_kp CMD_LINE_START   &kp PG_DN               &kp PG_UP               &os_kp CMD_LOCK         &os_kp CMD_SHOT_ALL     &kp F12
                 &trans                  &os_kp CMD_UNDO         &os_kp CMD_CUT          &os_kp CMD_COPY_TERM    &os_kp CMD_PASTE_TERM   &kp LS(RET)             &to 0                   &kp C_MUTE              &os_kp CMD_RENAME       &os_kp CMD_TASKS        &kp C_BRI_DN            &kp C_BRI_UP            &kp C_PP                &kp INS
                 &trans                  &trans                  &trans                  &trans                  &mo 1                   &trans                  &trans                  &trans                  &trans                  &kp C_PREV              &kp C_STOP              &kp C_NEXT
             >;
@@ -732,7 +712,7 @@
             display-name = "FUNC";
             bindings = <
                 &os_kp CMD_CLOSE_TAB    &kp F1                  &kp F2                  &kp F3                  &kp F4                  &kp F5                  &kp F6                  &kp F7                  &kp F8                  &kp F9                  &kp F10                 &kp F11
-                &trans                  &kp LC(TAB)             &os_kp CMD_SHOT_AREA    &kp LC(LS(TAB))         &os_kp CMD_CLOSE_WINDOW &os_kp CMD_LINE_END     &os_kp CMD_LINE_START   &kp PG_DN               &kp PG_UP               &os_kp CMD_LOCK         &os_kp CMD_SHOT_ALL     &kp F12
+                &trans                  &kp LC(LS(TAB))         &os_kp CMD_SHOT_AREA    &kp LC(TAB)             &os_kp CMD_CLOSE_WINDOW &os_kp CMD_LINE_END     &os_kp CMD_LINE_START   &kp PG_DN               &kp PG_UP               &os_kp CMD_LOCK         &os_kp CMD_SHOT_ALL     &kp F12
                 &trans                  &os_kp CMD_UNDO         &os_kp CMD_CUT          &os_kp CMD_COPY_TERM    &os_kp CMD_PASTE_TERM   &kp LS(RET)             &to 0                   &kp C_MUTE              &os_kp CMD_RENAME       &os_kp CMD_TASKS        &kp C_BRI_DN            &kp C_BRI_UP            &kp C_PP                &kp INS
                 &trans                  &trans                  &trans                  &trans                  &mo 6                   &trans                  &num_space 6 SPACE      &num_mode 6 6           &trans                  &kp C_PREV              &kp C_STOP              &kp C_NEXT
             >;

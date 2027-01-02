@@ -82,7 +82,6 @@ Tap a key for the big label, hold it for the small one.
 | C + V | Paste | Editors, browsers, chat |
 | V + B | New line (Shift+Enter) | Chat and AI prompts, without sending |
 | Esc + Q | Close tab | Browser and editor tabs |
-| Tab + A | Switch window | Keep A held and tap Tab to go further |
 | \\ + ↑ | ' | Writing don't and it's |
 | J + K | Left click | With a trackball, hands on the letters |
 | K + L | Right click | The same |
@@ -195,8 +194,8 @@ Each key stands for an idea, such as "lock". The dongle sends that system's own 
 | Copy, paste | X+C, C+V | ⌘C, ⌘V | Ctrl+C, V | Ctrl+C, V |
 | Copy, paste in a terminal | FUNC + C, V | ⌘C, ⌘V | Ctrl+Shift+C, V | Ctrl+Shift+C, V |
 | Cut, undo | FUNC + X, Z | ⌘X, Z | Ctrl+X, Z | Ctrl+X, Z |
-| Next tab | FUNC + A | Ctrl+Tab | Ctrl+Tab | Ctrl+Tab |
-| Previous tab | FUNC + D | Ctrl+Shift+Tab | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
+| Next tab | FUNC + D | Ctrl+Tab | Ctrl+Tab | Ctrl+Tab |
+| Previous tab | FUNC + A | Ctrl+Shift+Tab | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
 | Redo | FUNC + left knob | ⌘Shift+Z | Ctrl+Y | Ctrl+Shift+Z |
 | Close tab | FUNC + Esc or Esc+Q | ⌘W | Ctrl+W | Ctrl+W |
 | Close window | FUNC + F | ⌘Q (quits) | Alt+F4 | Alt+F4 |
