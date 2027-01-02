@@ -54,7 +54,7 @@ Tap a key for the big label, hold it for the small one.
 
 | Key | Hold | Tap | Tap twice |
 |---|---|---|---|
-| FUNC | FUNC layer | – | FUNC for one key |
+| FUNC | FUNC layer | FUNC for one key | – |
 | NUM, left or right | NUM layer | number mode | – |
 | Right Space | NUM layer | Space | – |
 | MOUSE | MOUSE layer | leaves mouse mode | mouse mode stays on |
@@ -99,7 +99,7 @@ They wait 2 seconds for the next key. Keep holding FUNC + left NUM to use severa
 | FUNC + one or two modifiers | a FUNC key | Shift+FUNC, then H: select to the start of the line |
 | FUNC + NUM | one SYS key | FUNC+NUM, then F: open files |
 | FUNC + NUM + Shift | ← or → | Take the window to the next workspace (KDE) |
-| FUNC, twice | one FUNC key | FUNC FUNC, then T: F5 |
+| FUNC, once | one FUNC key | FUNC, then T: F5 |
 
 ### Everything it supports
 
@@ -124,7 +124,7 @@ They wait 2 seconds for the next key. Keep holding FUNC + left NUM to use severa
 |---|---|---|
 | **BASE** | What am I writing? | Always on |
 | **NUM** | Which number or symbol? | Hold either `NUM` or right `Space`. Tap either `NUM` for number mode |
-| **FUNC** | What should happen? | Hold left `FUNC`. Double-tap it for one key only |
+| **FUNC** | What should happen? | Hold left `FUNC`. Tap it once for one key only |
 | **SYS** | Where do I go? | Hold `FUNC` and left `NUM` together. Press both and let go for one key only |
 | **MOUSE** | What do I point at? | Hold right `MOUSE`, or press the right knob to keep it on |
 
