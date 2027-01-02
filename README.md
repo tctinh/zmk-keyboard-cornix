@@ -90,7 +90,7 @@ Tap a key for the big label, hold it for the small one.
 
 ### One-shot: press together, let go, then the key
 
-They wait 2 seconds for the next key. You can also keep holding them. Use **left** NUM.
+They wait 2 seconds for the next key. Keep holding FUNC + left NUM to use several SYS commands in a row. Use **left** NUM.
 
 | Press together | Then | Example |
 |---|---|---|
@@ -248,7 +248,7 @@ To add a new computer:
 
 ### Ctrl, Win, Alt and Shift on each system
 
-The bottom left of the screen changes with the system. This works without the helper.
+The symbols at the bottom left change with the system. An underline shows a held or pending modifier, even when a layer is active. For example, tap Win + left NUM together. You should see NUM and an underline under Win until you press a key or two seconds pass. This works without the helper.
 
 | Mac | Windows | Linux |
 |---|---|---|
