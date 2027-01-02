@@ -264,19 +264,19 @@ The helper is a small program on your computer. The dongle can't see these two t
 
 | Feature | Without | With |
 |---|---|---|
-| Language on the screen | no hat in any language | every cat wears a nón lá for Vietnamese |
-| Language lights | blue, even for Vietnamese | red for Vietnamese, blue for US |
+| Language on the screen | no hat in any language | on Mac and Linux, every cat wears a nón lá for Vietnamese |
+| Language lights | blue, even for Vietnamese | on Mac and Linux, red for Vietnamese, blue for US |
 | Temperature | no thermometer | shown on Linux and Windows, over USB |
 | Everything else | works | works the same |
 
 ### Install the helper
 
-Install it once on each computer. It reads which input method is on, never what you type.
+Windows supports USB temperature only. Language detection works on Mac and Linux.
 
 | System | Run | Language it sees | Temperature |
 |---|---|---|---|
 | Linux | [`tools/cornix-lang/linux/install.sh`](tools/cornix-lang/linux/install.sh) | fcitx5, ibus, GNOME and KDE layouts | the CPU |
-| Windows | [`tools/cornix-lang/windows/install.cmd`](tools/cornix-lang/windows/install.cmd) | Windows' own keyboards, OpenKey, and UniKey while its icon is on the taskbar. Not EVKey | what the computer's maker reports, which some computers don't. The CPU, if OpenHardwareMonitor runs |
+| Windows | [`tools/cornix-lang/windows/install.cmd`](tools/cornix-lang/windows/install.cmd) | Unsupported | Hottest available CPU sensor via LibreHardwareMonitor or OpenHardwareMonitor, otherwise a Windows thermal zone if available |
 | Mac | [`tools/cornix-lang/mac/install.sh`](tools/cornix-lang/mac/install.sh) | Apple's Vietnamese input, OpenKey. Not EVKey | no |
 
 The [helper's own page](tools/cornix-lang/README.md) explains how to check it, test the hat and remove it.
@@ -285,7 +285,7 @@ The [helper's own page](tools/cornix-lang/README.md) explains how to check it, t
 
 | Light | Half | Means |
 |---|---|---|
-| 🔴 Red flash | both | Typing Vietnamese. Needs the [helper](#with-and-without-the-helper-program) |
+| 🔴 Red flash | both | Typing Vietnamese on Mac or Linux. Needs the [helper](#with-and-without-the-helper-program) |
 | 🔵 Blue flash | both | Typing US English |
 | 🟢 Green, every 3 seconds | right | Mouse mode is on, so letters don't type |
 | ⚪ White, every 3 seconds | left | Caps Lock is on |

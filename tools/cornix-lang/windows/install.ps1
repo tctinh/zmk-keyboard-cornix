@@ -13,7 +13,7 @@ New-Item -ItemType Directory -Force $folder | Out-Null
 # The same program twice: one to ask questions, one that runs without a window.
 foreach ($build in @(@('exe', "$folder\cornix-lang.exe"), @('winexe', $hidden))) {
     & "$net\csc.exe" /nologo /optimize /warnaserror /target:$($build[0]) "/out:$($build[1])" "/lib:$net\WPF" `
-        /r:System.Management.dll /r:UIAutomationClient.dll /r:UIAutomationTypes.dll /r:WindowsBase.dll `
+        /r:System.Management.dll `
         "$PSScriptRoot\cornix-lang.cs"
     if ($LASTEXITCODE) { throw 'The helper could not be built.' }
 }

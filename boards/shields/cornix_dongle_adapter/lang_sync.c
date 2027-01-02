@@ -13,7 +13,6 @@
 
 #include <zmk/event_manager.h>
 #include <zmk/events/battery_state_changed.h>
-#include <zmk/events/endpoint_changed.h>
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/hid_indicators.h>
 #include <zmk/keymap.h>
@@ -27,12 +26,9 @@ int __real_zmk_split_central_update_hid_indicator(zmk_hid_indicators_t indicator
 
 static bool mouse_mode;
 
-/* In dongle_cat.c, which needs the screen. */
-uint8_t __weak cornix_add_serial_language(uint8_t lights) { return lights; }
-
 int __wrap_zmk_split_central_update_hid_indicator(zmk_hid_indicators_t indicators) {
-    const uint8_t lights = cornix_add_serial_language(indicators) & COMPUTER_BITS;
-    return __real_zmk_split_central_update_hid_indicator(lights | (mouse_mode ? MOUSE_MODE : 0));
+    return __real_zmk_split_central_update_hid_indicator((indicators & COMPUTER_BITS) |
+                                                         (mouse_mode ? MOUSE_MODE : 0));
 }
 
 static void lang_sync_cb(struct k_work *work) {
@@ -40,8 +36,6 @@ static void lang_sync_cb(struct k_work *work) {
 }
 
 static K_WORK_DELAYABLE_DEFINE(lang_sync_work, lang_sync_cb);
-
-void cornix_language_changed(void) { k_work_reschedule(&lang_sync_work, K_NO_WAIT); }
 
 static int lang_sync_listener(const zmk_event_t *eh) {
     if (as_zmk_layer_state_changed(eh)) {
@@ -61,4 +55,3 @@ static int lang_sync_listener(const zmk_event_t *eh) {
 ZMK_LISTENER(lang_sync, lang_sync_listener);
 ZMK_SUBSCRIPTION(lang_sync, zmk_peripheral_battery_state_changed);
 ZMK_SUBSCRIPTION(lang_sync, zmk_layer_state_changed);
-ZMK_SUBSCRIPTION(lang_sync, zmk_endpoint_changed);

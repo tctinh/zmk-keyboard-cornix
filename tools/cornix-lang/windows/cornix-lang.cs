@@ -1,16 +1,4 @@
-// Tells the Cornix dongle when Vietnamese input is on, so its cat wears a non la, and
-// how warm the computer is.
-//
-// The language goes through the keyboard's Kana light, which the dongle has but nothing
-// else uses. Over USB both also go through the dongle's serial port. Nothing you type is
-// read: only which keyboard is on, OpenKey's setting, and the label of UniKey's icon.
-//
-//   cornix-lang            keep watching (runs hidden after you log in)
-//   cornix-lang --status   show what is detected, once
-//   cornix-lang --set vi   switch the hat on (or "us": off) once, to test
-//
-// Written for the compiler that comes with Windows, so it stays with C# 5.
-
+// USB temperature reporter for Cornix. Windows language detection is unsupported.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,7 +6,6 @@ using System.Management;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using System.Windows.Automation;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
@@ -32,13 +19,6 @@ static class Native {
     public struct Attributes { public int Size; public ushort Vendor, Product, Version; }
     [StructLayout(LayoutKind.Sequential)]
     public struct Timeouts { public uint ReadInterval, ReadMultiplier, ReadConstant, WriteMultiplier, WriteConstant; }
-
-    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
-    [DllImport("user32.dll")] public static extern IntPtr GetKeyboardLayout(uint thread);
-    [DllImport("user32.dll")] public static extern short GetKeyState(int key);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    public static extern IntPtr FindWindow(string windowClass, string title);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern SafeFileHandle CreateFile(string path, uint access, uint share, IntPtr security,
@@ -63,91 +43,7 @@ static class Native {
     [DllImport("hid.dll")] public static extern bool HidD_GetProductString(SafeFileHandle device, byte[] text, int size);
     [DllImport("hid.dll")] public static extern bool HidD_GetPreparsedData(SafeFileHandle device, out IntPtr data);
     [DllImport("hid.dll")] public static extern bool HidD_FreePreparsedData(IntPtr data);
-    [DllImport("hid.dll", SetLastError = true)]
-    public static extern bool HidD_SetOutputReport(SafeFileHandle device, byte[] report, int size);
     [DllImport("hid.dll")] public static extern int HidP_GetCaps(IntPtr data, [Out] ushort[] caps);
-    [DllImport("hid.dll")]
-    public static extern int HidP_SetUsages(int type, ushort page, ushort collection, ushort[] usages,
-                                            ref int count, IntPtr data, byte[] report, int size);
-    [DllImport("hid.dll")]
-    public static extern int HidP_UnsetUsages(int type, ushort page, ushort collection, ushort[] usages,
-                                              ref int count, IntPtr data, byte[] report, int size);
-}
-
-/// Where the input language can be read. Each answers null when it is not in use.
-static class Language {
-    const string OpenKeyWindow = "OpenKeyVietnameseInputMethod";
-    const string UniKeyWindow = "UniKey MainWnd";
-
-    /// The keyboard of the window in front: Windows keeps one for each.
-    public static string Keyboard() {
-        uint thread = Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), IntPtr.Zero);
-        int id = (int)(Native.GetKeyboardLayout(thread).ToInt64() & 0xffff);
-        if (thread == 0 || id == 0) return null;
-        try { return new CultureInfo(id).Name; }
-        catch (ArgumentException) { return "0x" + id.ToString("x4"); }
-    }
-
-    public static bool? Windows() {
-        string name = Keyboard();
-        return name == null ? (bool?)null : name.StartsWith("vi", StringComparison.OrdinalIgnoreCase);
-    }
-
-    public static bool? OpenKey() {
-        if (Native.FindWindow(OpenKeyWindow, null) == IntPtr.Zero) return null;
-        object value = Registry.GetValue(@"HKEY_CURRENT_USER\SOFTWARE\TuyenMai\OpenKey", "vLanguage", 1);
-        return value is int && (int)value == 1;
-    }
-
-    public static bool UniKeyRuns() { return Native.FindWindow(UniKeyWindow, null) != IntPtr.Zero; }
-
-    static AutomationElement icon;
-    static DateTime lookAgain;
-
-    /// UniKey tells its mode only on its icon: "Click to turn off Vietnamese mode".
-    public static bool? UniKey() {
-        if (!UniKeyRuns()) { icon = null; return null; }
-        try {
-            bool? known = icon == null ? null : FromLabel(icon.Current.Name);
-            if (known != null) return known;
-        } catch (Exception) { } // the icon was drawn anew
-        icon = null;
-        if (DateTime.UtcNow < lookAgain) return null;
-        lookAgain = DateTime.UtcNow.AddSeconds(2);
-        // The overflow can keep reporting an old tooltip after a switch.
-        // Only use a pinned icon on the taskbar.
-        return ReadTray(Native.FindWindow("Shell_TrayWnd", null));
-    }
-
-    public static bool? ReadTray(IntPtr window) {
-        if (window == IntPtr.Zero) return null;
-        try {
-            var buttons = AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants,
-                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
-            foreach (AutomationElement button in buttons) {
-                bool? mode = FromLabel(button.Current.Name);
-                if (mode != null) { icon = button; return mode; }
-            }
-        } catch (Exception) { } // the taskbar changed meanwhile
-        return null;
-    }
-
-    public static bool? FromLabel(string label) {
-        string text = (label ?? "").Normalize().ToLowerInvariant();
-        if (text.Contains("turn off vietnamese") || text.Contains("ch\u1ebf \u0111\u1ed9 g\u00f5 ti\u1ebfng vi\u1ec7t")) return true;
-        if (text.Contains("turn on vietnamese") || text.Contains("ch\u1ebf \u0111\u1ed9 g\u00f5 ti\u1ebfng anh")) return false;
-        return null;
-    }
-
-    /// Vietnamese when any of them says so, null when none answers.
-    public static bool? Vietnamese() {
-        bool? found = null;
-        foreach (bool? one in new[] { OpenKey(), UniKey(), Windows() }) {
-            if (one == true) return true;
-            found = found ?? one;
-        }
-        return found;
-    }
 }
 
 static class Temperature {
@@ -157,11 +53,15 @@ static class Temperature {
         foreach (string monitor in new[] { "LibreHardwareMonitor", "OpenHardwareMonitor" }) {
             double cpu = Hottest(@"root\" + monitor,
                 "SELECT Value FROM Sensor WHERE SensorType='Temperature' AND Identifier LIKE '%cpu%'", "Value", 0);
-            if (cpu > 0) { source = monitor; return (int)Math.Round(cpu); }
+            if (cpu > 0) { source = monitor; return Rounded(cpu); }
         }
-        source = "Windows";
-        return (int)Math.Round(Hottest(@"root\cimv2",
+        source = "Windows thermal zone";
+        return Rounded(Hottest(@"root\cimv2",
             "SELECT Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation", "Temperature", 273.15));
+    }
+
+    public static int Rounded(double value) {
+        return value >= 0.5 && value < 149.5 ? (int)Math.Round(value, MidpointRounding.AwayFromZero) : 0;
     }
 
     static double Hottest(string where, string query, string field, double zero) {
@@ -172,7 +72,7 @@ static class Temperature {
                 foreach (ManagementBaseObject row in rows)
                     using (row) {
                         double value = Convert.ToDouble(row[field], CultureInfo.InvariantCulture) - zero;
-                        if (value > best && value < 150) best = value;
+                        if (value > best && Rounded(value) > 0) best = value;
                     }
         } catch (Exception) { return 0; } // not installed, or not on this computer
         return best;
@@ -244,37 +144,6 @@ class Dongle {
         } finally { Native.HidD_FreePreparsedData(data); }
     }
 
-    public static int Locks() {
-        return (Native.GetKeyState(0x90) & 1) | (Native.GetKeyState(0x14) & 1) << 1 | (Native.GetKeyState(0x91) & 1) << 2;
-    }
-
-    /// All lights go in one message, so the lock lights are sent along as they are.
-    public bool SetLights(bool vietnamese, int locks) {
-        using (SafeFileHandle device = Open(Path)) {
-            if (device.IsInvalid) return false;
-            ushort[] caps = Caps(device);
-            IntPtr data;
-            if (caps == null || caps[3] == 0 || !Native.HidD_GetPreparsedData(device, out data)) return false;
-            try {
-                var report = new byte[caps[3]];
-                // Set first even when it goes off again: this also fills in the report's number.
-                if (!Light(true, Kana, data, report)) return false;
-                if (!vietnamese) Light(false, Kana, data, report);
-                if ((locks & 1) != 0) Light(true, NumLock, data, report);
-                if ((locks & 2) != 0) Light(true, CapsLock, data, report);
-                if ((locks & 4) != 0) Light(true, ScrollLock, data, report);
-                return Native.HidD_SetOutputReport(device, report, report.Length);
-            } finally { Native.HidD_FreePreparsedData(data); }
-        }
-    }
-
-    static bool Light(bool on, ushort light, IntPtr data, byte[] report) {
-        int count = 1;
-        var usages = new[] { light };
-        return Good == (on
-            ? Native.HidP_SetUsages(Output, LightPage, 0, usages, ref count, data, report, report.Length)
-            : Native.HidP_UnsetUsages(Output, LightPage, 0, usages, ref count, data, report, report.Length));
-    }
 }
 
 /// The dongle's serial port, only there over USB.
@@ -307,8 +176,7 @@ class Serial {
         port = null;
     }
 
-    public bool Send(string line) {
-        string now = Find();
+    public bool Send(string now, string line) {
         if (now == null || now != name) Close();
         name = now;
         if (now == null) return false;
@@ -330,85 +198,33 @@ class Serial {
 }
 
 static class Program {
-    static string Say(bool? vietnamese) {
-        return vietnamese == null ? "not known" : vietnamese.Value ? "Vietnamese" : "not Vietnamese";
+    static string Port() {
+        return Dongle.Find().Exists(d => d.Usb) ? Serial.Find() : null;
     }
-
-    static string LanguageLine(bool vietnamese) { return vietnamese ? "lang vi" : "lang us"; }
 
     static int Status() {
-        Console.WriteLine("Windows keyboard: " + (Language.Keyboard() ?? "not known"));
-        bool? openKey = Language.OpenKey(), uniKey = Language.UniKey(), language = Language.Vietnamese();
-        if (openKey != null) Console.WriteLine("OpenKey: " + Say(openKey));
-        if (Language.UniKeyRuns())
-            Console.WriteLine("UniKey: " + (uniKey != null ? Say(uniKey)
-                : "its icon is hidden. Drag it from the ^ menu onto the taskbar."));
-        Console.WriteLine("Language: " + Say(language));
-
-        List<Dongle> found = Dongle.Find();
-        bool usb = false;
-        if (found.Count == 0) Console.WriteLine("Dongle: not found. Is it connected to this computer?");
-        foreach (Dongle dongle in found) {
-            usb |= dongle.Usb;
-            bool lit = dongle.SetLights(language == true, Dongle.Locks());
-            Console.WriteLine("Dongle: {0} over {1}: {2}", dongle.Name, dongle.Usb ? "USB" : "Bluetooth",
-                lit ? "ready" : dongle.Usb ? "Windows refused the light, the serial port is used"
-                                           : "Windows refused the light, so there is no hat over Bluetooth");
-        }
         string source;
         int celsius = Temperature.Read(out source);
-        Console.WriteLine("Temperature: " + (celsius > 0 ? celsius + " C (from " + source + ")" : "not found"));
-        Console.WriteLine("Serial port: " + (usb ? Serial.Find() ?? "not found" : "not used, the dongle is not on USB"));
-        return found.Count > 0 ? 0 : 1;
+        Console.WriteLine("Language: unsupported on Windows");
+        Console.WriteLine("Temperature: " + (celsius > 0 ? celsius + " C (from " + source + ")" : "no sensor found"));
+        Console.WriteLine("USB serial port: " + (Port() ?? "not found"));
+        return 0;
     }
 
-    static int SetOnce(bool vietnamese) {
-        bool done = false, usb = false;
-        foreach (Dongle dongle in Dongle.Find()) {
-            usb |= dongle.Usb;
-            done |= dongle.SetLights(vietnamese, Dongle.Locks());
-        }
-        var serial = new Serial();
-        if (usb) done |= serial.Send(LanguageLine(vietnamese));
-        serial.Close();
-        Console.WriteLine(done ? "Done." : "Dongle not found, or Windows refused.");
-        return done ? 0 : 1;
-    }
-
-    /// Sends changes at once. Repeats now and then: Windows switches the Kana light off when
-    /// a lock light changes, and the dongle forgets what came over serial after 30 seconds.
     static void Watch() {
         var serial = new Serial();
-        var dongles = new List<Dongle>();
-        bool on = false;
-        int shown = -1;
-        DateTime repeat = DateTime.MinValue;
-        for (;; Thread.Sleep(500)) {
+        while (true) {
             try {
-                on = Language.Vietnamese() ?? on; // when nothing answers, keep the last one
-                int locks = Dongle.Locks(), state = locks | (on ? 8 : 0);
-                bool due = DateTime.UtcNow >= repeat;
-                if (state == shown && !due) continue;
-                if (due) {
-                    dongles = Dongle.Find();
-                    repeat = DateTime.UtcNow.AddSeconds(10);
-                }
-                shown = state;
-                bool usb = false;
-                foreach (Dongle dongle in dongles) {
-                    usb |= dongle.Usb;
-                    dongle.SetLights(on, locks);
-                }
-                if (!usb) { serial.Close(); continue; }
-                serial.Send(LanguageLine(on));
-                if (due) {
-                    string source;
-                    int celsius = Temperature.Read(out source);
-                    if (celsius > 0) serial.Send("cpu " + celsius);
-                }
-            } catch (Exception error) { // unplugged, or Windows is going to sleep
+                string source;
+                string port = Port();
+                int celsius = port == null ? 0 : Temperature.Read(out source);
+                if (celsius > 0) serial.Send(port, "cpu " + celsius);
+                else serial.Close();
+            } catch (Exception error) {
+                serial.Close();
                 Console.Error.WriteLine(error.Message);
             }
+            Thread.Sleep(10000);
         }
     }
 
@@ -416,9 +232,8 @@ static class Program {
     static int Main(string[] args) {
         string all = string.Join(" ", args);
         if (all == "--status") return Status();
-        if (all == "--set vi" || all == "--set us") return SetOnce(all == "--set vi");
         if (all != "") {
-            Console.WriteLine("Usage: cornix-lang [--status | --set vi | --set us]");
+            Console.WriteLine("Usage: cornix-lang [--status]");
             return 2;
         }
         bool first;
