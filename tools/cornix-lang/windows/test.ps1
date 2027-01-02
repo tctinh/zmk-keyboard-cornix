@@ -44,7 +44,7 @@ if (Get-Process explorer -ErrorAction SilentlyContinue) {
     # Server 2025 puts new icons in the overflow. Expose it on the test
     # desktop so the helper can read the actual notification area.
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    function Show-Overflow {
+    function Toggle-Overflow {
         $root = [System.Windows.Automation.AutomationElement]::RootElement
         $scope = [System.Windows.Automation.TreeScope]
         $element = [System.Windows.Automation.AutomationElement]
@@ -54,7 +54,7 @@ if (Get-Process explorer -ErrorAction SilentlyContinue) {
             if ($item.Current.Name -match 'Show hidden icons|Hidden icons menu' -or $item.Current.AutomationId -match 'Chevron') {
                 $pattern = $null
                 if ($item.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
-                    Write-Host "Opening $($item.Current.Name)"
+                    Write-Host "Toggling $($item.Current.Name)"
                     $pattern.Invoke()
                     return
                 }
@@ -65,15 +65,20 @@ if (Get-Process explorer -ErrorAction SilentlyContinue) {
     $icon = [Fake]::Icon('Click to turn off Vietnamese mode')
     try {
         1..20 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
-        if ([Environment]::OSVersion.Version.Build -ge 22000 -or [int](Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' CurrentBuild) -ge 22000) {
-            Show-Overflow
-        }
+        $overflow = [int](Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' CurrentBuild) -ge 22000
         foreach ($try in @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese'),
                          @('Click to turn on Vietnamese mode', 'UniKey: not Vietnamese'),
                          @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese')) {
             $icon.Text = $try[0]
             1..40 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
-            Expect "UniKey label '$($try[0])'" $try[1]
+            # Explorer snapshots labels when the overflow opens. Reopen it
+            # after each change so UI Automation sees the new label.
+            if ($overflow) {
+                Toggle-Overflow
+                1..15 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
+            }
+            try { Expect "UniKey label '$($try[0])'" $try[1] }
+            finally { if ($overflow) { Toggle-Overflow } }
         }
     } finally { $icon.Dispose() }
 } else { Write-Host 'SKIPPED: UniKey icon, there is no taskbar here' }
