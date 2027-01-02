@@ -103,3 +103,16 @@ static int modifier_symbols_init(void) {
 }
 
 SYS_INIT(modifier_symbols_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
+
+// Match the dongle_display widget ABI. Refresh on the display thread even
+// when no HID event is sent (lazy press, unused tap, or sticky timeout).
+#include <zmk/hid.h>
+struct modifiers_state { uint8_t modifiers; };
+extern void modifiers_update_cb(struct modifiers_state state);
+extern uint8_t cornix_pending_mods(void) __attribute__((weak));
+
+void modifier_symbols_refresh(void) {
+    if (!cornix_pending_mods || !ms_shift.symbol) return;
+    uint8_t mods = zmk_hid_get_explicit_mods() | cornix_pending_mods();
+    modifiers_update_cb((struct modifiers_state){.modifiers = mods});
+}

@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "cat_scenes.h"
+#include "modifier_symbols.h"
 
 /* Strip of the 128x64 screen that the scenes may use. */
 #define STRIP_Y 19
@@ -1025,6 +1026,7 @@ static void step_base(void) {
 }
 
 static void on_frame(lv_timer_t *t) {
+    modifier_symbols_refresh();
     tick++;
     step_hunt();
     step_fly();

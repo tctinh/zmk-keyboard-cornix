@@ -1,0 +1,3 @@
+description: Show a pending modifier chord without sending it to the host
+compatible: "zmk,behavior-cornix-preview"
+include: one_param.yaml

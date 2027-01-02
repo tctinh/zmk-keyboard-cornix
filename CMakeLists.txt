@@ -1,6 +1,6 @@
 if((NOT CONFIG_ZMK_SPLIT) OR CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
   target_include_directories(app PRIVATE include)
-  target_sources(app PRIVATE src/behavior_os_key.c)
+  target_sources(app PRIVATE src/behavior_os_key.c src/behavior_preview.c)
   if(CONFIG_USB_DEVICE_STACK)
     target_sources(app PRIVATE src/usb_os.c)
     zephyr_link_libraries(-Wl,--wrap=usb_dc_ep_read -Wl,--wrap=usb_enable)
