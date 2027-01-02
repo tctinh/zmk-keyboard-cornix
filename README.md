@@ -139,7 +139,7 @@ They wait 2 seconds for the next key. Keep holding FUNC + left NUM to use severa
 
 ## Tap for the key, hold for its symbol
 
-On NUM, a tap gives the plain key. Holding it for a quarter of a second gives what Shift would give, so you never need Shift there.
+On NUM, hold a digit or punctuation key for a quarter of a second to type its shifted symbol. Backspace works normally. Hold either Shift and press Backspace to delete forward.
 
 | Keys on NUM | Tap | Hold |
 |---|---|---|
@@ -147,7 +147,7 @@ On NUM, a tap gives the plain key. Holding it for a quarter of a second gives wh
 | F G H J | `; - = '` | `: _ + "` |
 | K L | `[ ]` | `{ }` |
 | Esc | `` ` `` | `~` |
-| Bksp | Delete | keeps deleting |
+| Bksp | Backspace | repeat Backspace |
 
 ### Number mode
 

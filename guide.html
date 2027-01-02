@@ -87,13 +87,13 @@ kbd{font:700 .88em "Atkinson Hyperlegible",system-ui,sans-serif;background:var(-
 <ul class="rules"><li><b>Letters never move.</b> Left Space is always Space, and holding a letter does nothing special unless you turn on auto shift.</li><li><b>One layer, one question.</b> If you know what you want, you know which thumb to press.</li><li><b>Layers only add what BASE is missing.</b> Modifiers stay where they are on every layer. A combo is a second, faster way to do something.</li><li><b>Left hand does, right hand moves.</b> Undo, cut, close and open are on the left. Home, pages, lock and music are on the right.</li><li><b>The keycaps are right.</b> Symbols sit where the Cornix prints them: ; on F, - on G, = on H.</li><li><b>A key is an idea, not a shortcut.</b> "Lock" is one key, and the dongle knows how each system does it, with its default settings.</li><li><b>Modes are easy to see and easy to leave.</b> Number mode ends itself, mouse mode has its own cat and a green light, and auto shift puts a frame around the Shift symbol.</li><li><b>Dangerous keys are slow.</b> Bluetooth and flashing need a full second.</li></ul></section>
 
 <section class="band" id="num"><h2>Tap for the key, hold for its symbol</h2>
-<p><span class="lead">On NUM, a tap gives the plain key. Holding it for a quarter of a second gives what Shift would give, so you never need Shift there.</span></p>
+<p><span class="lead">On NUM, hold a digit or punctuation key for a quarter of a second to type its shifted symbol. Backspace works normally. Hold either Shift and press Backspace to delete forward.</span></p>
 <table class="stack"><thead><tr><th>Keys on NUM</th><th>Tap</th><th>Hold</th></tr></thead><tbody>
 <tr><td>Q to P</td><td>1 2 3 4 5 6 7 8 9 0</td><td>! @ # $ % ^ &amp; * ( )</td></tr>
 <tr><td>F G H J</td><td>; - = '</td><td>: _ + "</td></tr>
 <tr><td>K L</td><td>[ ]</td><td>{ }</td></tr>
 <tr><td>Esc</td><td>`</td><td>~</td></tr>
-<tr><td>Bksp</td><td>Delete</td><td>keeps deleting</td></tr></tbody></table>
+<tr><td>Bksp</td><td>Backspace</td><td>repeat Backspace</td></tr></tbody></table>
 <div class="two"><div><h3>Number mode</h3><p>Tap either <kbd>NUM</kbd> once and type. It turns itself off:</p><ul><li>after 1.5 seconds, if you type nothing</li><li>5 seconds after the last digit</li><li>as soon as you type something that isn't part of a number</li></ul><p>After a digit, <b>. , / * + - =</b> and Backspace keep it on, so you can type <b>12.5*3=</b> in one go. Tap <kbd>NUM</kbd> again to leave early.</p></div>
 <div><h3>Good to know</h3><ul><li>Both <kbd>NUM</kbd> keys do the same: tap for number mode, hold for the layer.</li><li>Left <kbd>Space</kbd> is only ever Space. Right <kbd>Space</kbd> is Space when tapped and NUM when held.</li><li>Fast typing always counts as tapping, so symbols don't slip in.</li><li><kbd>\</kbd>+<kbd>↑</kbd> gives a quick ' without leaving BASE.</li></ul></div></div></section>
 
@@ -151,7 +151,7 @@ b(42,'NUM','','Tap: number mode, which turns itself off. Hold: NUM layer.');b(43
 b(47,'←','','Left arrow.');b(48,'↓','','Down arrow.');b(49,'→','','Right arrow.');
 const num={},sh='!@#$%^&*()';'1234567890'.split('').forEach((c,i)=>num[i+1]=[c,sh[i],`Tap: ${c}  Hold: ${sh[i]}`]);
 [[0,'`','~'],[16,';',':'],[17,'-','_'],[18,'=','+'],[19,"'",'"'],[20,'[','{'],[21,']','}']].forEach(([i,a,h])=>num[i]=[a,h,`Tap: ${a}  Hold: ${h}`]);
-num[11]=['Del','','Delete forward.'];num[30]=['Knob','BASE','Turn: tabs. Press: back to BASE.'];
+num[11]=['Bksp','','Backspace. Shift + Backspace deletes forward.'];num[30]=['Knob','BASE','Turn: tabs. Press: back to BASE.'];
 const fn={};for(let i=1;i<=10;i++)fn[i]=['F'+i,'','Function key F'+i+'.'];
 Object.assign(fn,{11:['F11','','Function key F11.'],23:['F12','','Function key F12.'],0:['× tab','','Close tab.'],13:['tab →','','Next tab.'],14:['shot','','Screenshot of an area.'],15:['← tab','','Previous tab.'],16:['close','','Close the window. On a Mac: quit the app.'],17:['End','','End of the line.'],18:['Home','','Start of the line.'],19:['PgDn','','Page down.'],20:['PgUp','','Page up.'],21:['lock','','Lock the computer.'],22:['PrtSc','','Screenshot of the whole screen.'],25:['undo','','Undo.'],26:['cut','','Cut.'],27:['copy','term','Copy in a terminal (Ctrl+Shift+C). Elsewhere use X+C.'],28:['paste','term','Paste in a terminal (Ctrl+Shift+V). Elsewhere use C+V.'],29:['new line','','Shift+Enter: a new line without sending.'],30:['Knob','BASE','Turn: undo or redo. Press: back to BASE.'],31:['Knob','mute','Turn: volume. Press: mute.'],32:['name','','Rename the selected file.'],33:['tasks','','Task manager, or system monitor.'],34:['dim','','Screen brightness down.'],35:['bright','','Screen brightness up.'],36:['play','','Play or pause.'],37:['Ins','','Insert.'],47:['prev','','Previous track.'],48:['stop','','Stop the music.'],49:['next','','Next track.']});
 const sy={};for(let i=0;i<50;i++)sy[i]=['','','Nothing on this layer.'];

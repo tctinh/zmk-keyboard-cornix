@@ -73,6 +73,14 @@
 
 / {
     behaviors {
+        // Consume either Shift so the host receives Delete, not Shift+Delete.
+        num_bspc: num_backspace {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp BSPC>, <&kp DEL>;
+            mods = <(MOD_LSFT | MOD_RSFT)>;
+        };
+
         // Right Space: NUM while held, Space when tapped. Typing the next letter before
         // letting go of Space stays Space, and so does a Space right after a letter.
         // Tap, then press again and hold: repeats Space.
@@ -649,7 +657,7 @@
         number_layer {
             display-name = "NUM";
             bindings = <
-                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
+                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &num_bspc
                 &trans               &trans               &trans               &trans               &ash LS(SEMI) SEMI   &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &ash LS(SQT) SQT     &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &trans               &trans
                 &trans               &trans               &trans               &trans               &trans               &trans               &to 0                &trans               &trans               &trans               &trans               &trans               &trans               &trans
                 &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
@@ -711,7 +719,7 @@
         number_layer_over {
             display-name = "NUM";
             bindings = <
-                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &kp DEL
+                &ash LS(GRAVE) GRAVE &ash LS(N1) N1       &ash LS(N2) N2       &ash LS(N3) N3       &ash LS(N4) N4       &ash LS(N5) N5       &ash LS(N6) N6       &ash LS(N7) N7       &ash LS(N8) N8       &ash LS(N9) N9       &ash LS(N0) N0       &num_bspc
                 &trans               &trans               &trans               &trans               &ash LS(SEMI) SEMI   &ash LS(MINUS) MINUS &ash LS(EQUAL) EQUAL &ash LS(SQT) SQT     &ash LS(LBKT) LBKT   &ash LS(RBKT) RBKT   &trans               &trans
                 &trans               &trans               &trans               &trans               &trans               &trans               &to 0                &trans               &trans               &trans               &trans               &trans               &trans               &trans
                 &trans               &trans               &trans               &func_mode 7 7       &trans               &trans               &trans               &trans               &trans               &trans               &trans               &trans
