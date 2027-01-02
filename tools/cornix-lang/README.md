@@ -23,7 +23,8 @@ one separately.
 - Double-click `install.cmd`. It builds the helper with the compiler that comes with
   Windows and needs no administrator rights.
 - UniKey shows its mode only on its icon, so drag that icon from the `^` menu onto the
-  taskbar.
+  taskbar. Windows can keep a stale label in the overflow menu, so the helper
+  ignores icons there. Check both modes with `cornix-lang --status`.
 - The temperature is what the computer's maker reports to Windows, which some computers
   do not. With OpenHardwareMonitor running it is the CPU's.
 - Windows guards keyboards, so over USB the language also goes through the dongle's

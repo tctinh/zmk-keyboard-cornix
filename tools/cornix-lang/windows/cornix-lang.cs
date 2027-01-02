@@ -114,19 +114,21 @@ static class Language {
         icon = null;
         if (DateTime.UtcNow < lookAgain) return null;
         lookAgain = DateTime.UtcNow.AddSeconds(2);
-        foreach (string bar in new[] { "Shell_TrayWnd", "NotifyIconOverflowWindow",
-                                       "TopLevelWindowForOverflowXamlIsland" }) {
-            IntPtr window = Native.FindWindow(bar, null);
-            if (window == IntPtr.Zero) continue;
-            try {
-                var buttons = AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants,
-                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
-                foreach (AutomationElement button in buttons) {
-                    bool? mode = FromLabel(button.Current.Name);
-                    if (mode != null) { icon = button; return mode; }
-                }
-            } catch (Exception) { } // the taskbar changed meanwhile
-        }
+        // The overflow can keep reporting an old tooltip after a switch.
+        // Only use a pinned icon on the taskbar.
+        return ReadTray(Native.FindWindow("Shell_TrayWnd", null));
+    }
+
+    public static bool? ReadTray(IntPtr window) {
+        if (window == IntPtr.Zero) return null;
+        try {
+            var buttons = AutomationElement.FromHandle(window).FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button));
+            foreach (AutomationElement button in buttons) {
+                bool? mode = FromLabel(button.Current.Name);
+                if (mode != null) { icon = button; return mode; }
+            }
+        } catch (Exception) { } // the taskbar changed meanwhile
         return null;
     }
 

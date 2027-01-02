@@ -18,7 +18,7 @@ public static class Fake {
         RegisterClass(ref c);
         return CreateWindowEx(0, name, "", 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
     }
-    public static NotifyIcon Icon(string label) { return new NotifyIcon { Icon = SystemIcons.Application, Text = label, Visible = true }; }
+
 }
 '@
 function Expect($name, $wanted) {
@@ -40,49 +40,54 @@ Set-ItemProperty $key vLanguage 0 -Type DWord; Expect 'OpenKey off' 'OpenKey: no
 
 $window = [Fake]::Window('UniKey MainWnd')
 Expect 'UniKey, icon hidden' 'UniKey: its icon is hidden'
-if (Get-Process explorer -ErrorAction SilentlyContinue) {
-    # Server 2025 puts new icons in the overflow. Expose it on the test
-    # desktop so the helper can read the actual notification area.
-    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    function Toggle-Overflow {
-        $root = [System.Windows.Automation.AutomationElement]::RootElement
-        $scope = [System.Windows.Automation.TreeScope]
-        $element = [System.Windows.Automation.AutomationElement]
-        $tray = $root.FindFirst($scope::Children, [System.Windows.Automation.PropertyCondition]::new($element::ClassNameProperty, 'Shell_TrayWnd'))
-        if (!$tray) { return }
-        foreach ($item in $tray.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
-            if ($item.Current.Name -match 'Show hidden icons|Hidden icons menu' -or $item.Current.AutomationId -match 'Chevron') {
-                $pattern = $null
-                if ($item.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
-                    Write-Host "Toggling $($item.Current.Name)"
-                    $pattern.Invoke()
-                    return
-                }
-            }
-        }
-    }
-    # Like UniKey: one icon, whose label changes.
-    $icon = [Fake]::Icon('Click to turn off Vietnamese mode')
-    try {
-        1..20 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
-        $overflow = [int](Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' CurrentBuild) -ge 22000
-        foreach ($try in @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese'),
-                         @('Click to turn on Vietnamese mode', 'UniKey: not Vietnamese'),
-                         @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese')) {
-            $icon.Text = $try[0]
-            # UniKey switches the V/E image too. A text-only update can leave
-            # the old accessibility name in the Windows 11 shell.
-            $icon.Icon = if ($try[0] -match "turn on") { [System.Drawing.SystemIcons]::Information } else { [System.Drawing.SystemIcons]::Application }
-            1..40 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
-            # Explorer snapshots labels when the overflow opens. Reopen it
-            # after each change so UI Automation sees the new label.
-            if ($overflow) {
-                Toggle-Overflow
-                1..15 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
-            }
-            try { Expect "UniKey label '$($try[0])'" $try[1] }
-            finally { if ($overflow) { Toggle-Overflow } }
-        }
-    } finally { $icon.Dispose() }
-} else { Write-Host 'SKIPPED: UniKey icon, there is no taskbar here' }
 [void][Fake]::DestroyWindow($window)
+
+# Explorer can hide icons or retain stale labels in the overflow. Use a real
+# Windows button in a separate process to exercise UI Automation and the
+# installed helper's tray reader without depending on Explorer preferences.
+$ready = Join-Path $env:TEMP ("cornix-" + [guid]::NewGuid())
+$tray = Start-Job -ArgumentList $ready -ScriptBlock {
+    param($path)
+    Add-Type -AssemblyName System.Windows.Forms
+    $form = New-Object System.Windows.Forms.Form
+    $button = New-Object System.Windows.Forms.Button
+    $form.Controls.Add($button)
+    $form.Show()
+    [System.IO.File]::WriteAllText($path, "$($form.Handle)")
+    while ($true) {
+        if (Test-Path "$path.next") {
+            $button.Text = [System.IO.File]::ReadAllText("$path.next")
+            Remove-Item "$path.next"
+        }
+        [System.Windows.Forms.Application]::DoEvents()
+        Start-Sleep -Milliseconds 20
+    }
+}
+try {
+    $language = [Reflection.Assembly]::LoadFrom($exe).GetType('Language', $true)
+    $reader = $language.GetMethod('ReadTray')
+    $deadline = (Get-Date).AddSeconds(30)
+    while (!(Test-Path $ready)) {
+        if ((Get-Date) -gt $deadline) { Receive-Job $tray; throw 'Test tray did not start' }
+        Start-Sleep -Milliseconds 100
+    }
+    $handle = [IntPtr]([long](Get-Content $ready -Raw))
+    foreach ($case in @('Click to turn off Vietnamese mode', $true),
+                      @('Click to turn on Vietnamese mode', $false),
+                      @('Click to turn off Vietnamese mode', $true),
+                      @('Unrelated icon', $null)) {
+        [System.IO.File]::WriteAllText("$ready.tmp", $case[0])
+        Move-Item "$ready.tmp" "$ready.next"
+        $deadline = (Get-Date).AddSeconds(5)
+        do {
+            Start-Sleep -Milliseconds 100
+            $actual = $reader.Invoke($null, @($handle))
+        } until ($actual -eq $case[1] -or (Get-Date) -gt $deadline)
+        if ($actual -ne $case[1]) { throw "Wrong mode for $($case[0]): '$actual'" }
+        Write-Host "ok: $($case[0])"
+    }
+} finally {
+    Stop-Job $tray
+    Remove-Job $tray
+    Remove-Item $ready, "$ready.tmp", "$ready.next" -ErrorAction SilentlyContinue
+}
