@@ -70,6 +70,9 @@ if (Get-Process explorer -ErrorAction SilentlyContinue) {
                          @('Click to turn on Vietnamese mode', 'UniKey: not Vietnamese'),
                          @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese')) {
             $icon.Text = $try[0]
+            # UniKey switches the V/E image too. A text-only update can leave
+            # the old accessibility name in the Windows 11 shell.
+            $icon.Icon = if ($try[0] -match "turn on") { [System.Drawing.SystemIcons]::Information } else { [System.Drawing.SystemIcons]::Application }
             1..40 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
             # Explorer snapshots labels when the overflow opens. Reopen it
             # after each change so UI Automation sees the new label.
