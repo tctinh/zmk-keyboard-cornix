@@ -194,9 +194,11 @@ Each key stands for an idea, such as "lock". The dongle sends that system's own 
 |---|---|---|---|---|
 | Copy, paste | X+C, C+V | ⌘C, ⌘V | Ctrl+C, V | Ctrl+C, V |
 | Copy, paste in a terminal | FUNC + C, V | ⌘C, ⌘V | Ctrl+Shift+C, V | Ctrl+Shift+C, V |
-| Cut, undo, select all | FUNC + X, Z, A | ⌘X, Z, A | Ctrl+X, Z, A | Ctrl+X, Z, A |
+| Cut, undo | FUNC + X, Z | ⌘X, Z | Ctrl+X, Z | Ctrl+X, Z |
+| Next tab | FUNC + A | Ctrl+Tab | Ctrl+Tab | Ctrl+Tab |
+| Previous tab | FUNC + D | Ctrl+Shift+Tab | Ctrl+Shift+Tab | Ctrl+Shift+Tab |
 | Redo | FUNC + left knob | ⌘Shift+Z | Ctrl+Y | Ctrl+Shift+Z |
-| Close tab | Esc+Q | ⌘W | Ctrl+W | Ctrl+W |
+| Close tab | FUNC + Esc or Esc+Q | ⌘W | Ctrl+W | Ctrl+W |
 | Close window | FUNC + F | ⌘Q (quits) | Alt+F4 | Alt+F4 |
 | Line start, end | FUNC + H, G | ⌘←, ⌘→ | Home, End | Home, End |
 | Screenshot, area | FUNC + S | ⌘Shift+4 | Win+Shift+S | Win+Shift+PrtSc |
