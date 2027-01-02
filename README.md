@@ -4,7 +4,9 @@ Your letters never move. Your thumbs choose the rest.
 
 This is ZMK firmware for the Cornix split keyboard, used with a USB and Bluetooth dongle that has a small screen. It's a fork of [hitsmaxft/zmk-keyboard-cornix](https://github.com/hitsmaxft/zmk-keyboard-cornix) with its own keymap, shortcuts for Mac, Windows and Linux, a cat for every layer, and status lights.
 
-[Layers](#the-layers) · [Cheatsheet](#cheatsheet) · [Design](#why-its-laid-out-this-way) · [Numbers](#tap-for-the-key-hold-for-its-symbol) · [Mouse](#left-hand-moves-right-hand-clicks) · [Mac, Windows, Linux](#same-key-right-shortcut-on-every-computer) · [Bluetooth](#three-bluetooth-computers-and-one-on-usb) · [Screen](#the-cat-tells-you-what-the-keyboard-is-doing) · [Lights](#the-lights-warn-you-about-hidden-states) · [Flashing](#put-new-firmware-on-it) · [Problems](#when-something-is-wrong) · [Building](#board-and-build-notes)
+Download [the interactive guide](guide.html) and open it in a browser to explore the layers and tap each key.
+
+[Layers](#the-layers) · [Cheatsheet](#cheatsheet) · [Design](#why-its-laid-out-this-way) · [Numbers](#tap-for-the-key-hold-for-its-symbol) · [Mouse](#left-hand-moves-right-hand-clicks) · [Mac, Windows, Linux](#same-key-right-shortcut-on-every-computer) · [Bluetooth](#three-bluetooth-computers-and-one-on-usb) · [Screen](#the-cat-tells-you-what-the-keyboard-is-doing) · [Helper](#with-and-without-the-helper-program) · [Lights](#the-lights-warn-you-about-hidden-states) · [Flashing](#put-new-firmware-on-it) · [Problems](#when-something-is-wrong) · [Building](#board-and-build-notes)
 
 ![Cornix with dongle](images/cornix_with_dongle.png)
 
