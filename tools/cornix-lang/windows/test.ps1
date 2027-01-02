@@ -41,9 +41,33 @@ Set-ItemProperty $key vLanguage 0 -Type DWord; Expect 'OpenKey off' 'OpenKey: no
 $window = [Fake]::Window('UniKey MainWnd')
 Expect 'UniKey, icon hidden' 'UniKey: its icon is hidden'
 if (Get-Process explorer -ErrorAction SilentlyContinue) {
+    # Server 2025 puts new icons in the overflow. Expose it on the test
+    # desktop so the helper can read the actual notification area.
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    function Show-Overflow {
+        $root = [System.Windows.Automation.AutomationElement]::RootElement
+        $scope = [System.Windows.Automation.TreeScope]
+        $element = [System.Windows.Automation.AutomationElement]
+        $tray = $root.FindFirst($scope::Children, [System.Windows.Automation.PropertyCondition]::new($element::ClassNameProperty, 'Shell_TrayWnd'))
+        if (!$tray) { return }
+        foreach ($item in $tray.FindAll($scope::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            if ($item.Current.Name -match 'Show hidden icons|Hidden icons menu' -or $item.Current.AutomationId -match 'Chevron') {
+                $pattern = $null
+                if ($item.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+                    Write-Host "Opening $($item.Current.Name)"
+                    $pattern.Invoke()
+                    return
+                }
+            }
+        }
+    }
     # Like UniKey: one icon, whose label changes.
     $icon = [Fake]::Icon('Click to turn off Vietnamese mode')
     try {
+        1..20 | ForEach-Object { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }
+        if ([Environment]::OSVersion.Version.Build -ge 22000 -or [int](Get-ItemPropertyValue 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' CurrentBuild) -ge 22000) {
+            Show-Overflow
+        }
         foreach ($try in @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese'),
                          @('Click to turn on Vietnamese mode', 'UniKey: not Vietnamese'),
                          @('Click to turn off Vietnamese mode', 'UniKey: Vietnamese')) {

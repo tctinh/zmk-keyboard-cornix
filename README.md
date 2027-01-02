@@ -112,7 +112,7 @@ They wait 2 seconds for the next key. You can also keep holding them. Use **left
 | [Screenshots, lock, rename, task manager](#same-key-right-shortcut-on-every-computer) | FUNC + S, \\, L, N, M |
 | Music, volume, brightness | FUNC + arrows, FUNC + right knob, FUNC + comma and period |
 | [A cat for every layer](#the-cat-tells-you-what-the-keyboard-is-doing) | on the dongle |
-| [Language hat and CPU temperature](#the-cat-tells-you-what-the-keyboard-is-doing) | with the small helper program |
+| [Language hat and temperature](#with-and-without-the-helper-program) | needs the helper program |
 | [Battery of both halves](#the-cat-tells-you-what-the-keyboard-is-doing) | top right of the screen |
 | [Warning lights](#the-lights-warn-you-about-hidden-states) | on both halves |
 
@@ -239,34 +239,51 @@ To add a new computer:
 | ![Cat with paper planes](images/cats/enter.png)<br>**Enter:** one paper plane for each press | ![Letters flying away](images/cats/many.png)<br>**Backspace:** deleted letters fly away, one for each press |
 
 - **Top left:** USB or Bluetooth, and which computer.
-- **Thermometer:** the computer's CPU temperature. Linux on USB only, with the helper.
+- **Thermometer:** the computer's temperature, with the [helper](#with-and-without-the-helper-program).
 - **Top right:** battery of each half. Sleepy Zs mean a half is below 20%.
-- **Bottom left:** Ctrl, Win, Alt and Shift, drawn the way your system writes them. A frame around Shift means auto shift is on.
+- **Bottom left:** Ctrl, Win, Alt and Shift. A frame around Shift means auto shift is on.
 - With a one-shot layer, its cat stays until you press a key or 2 seconds pass.
 
-### With the small helper program: language and temperature
+### Ctrl, Win, Alt and Shift on each system
 
-| | |
+The bottom left of the screen changes with the system. This works without the helper.
+
+| Mac | Windows | Linux |
+|---|---|---|
+| ![Mac symbols](images/symbols/mac.png)<br>Control, Command, Option, Shift | ![Windows symbols](images/symbols/win.png)<br>Ctrl, Windows, Alt, Shift | ![Linux symbols](images/symbols/linux.png)<br>Ctrl, Super, Alt, Shift |
+
+### With and without the helper program
+
+The helper is a small program on your computer. The dongle can't see these two things by itself: your input language and the temperature.
+
+| Without the helper | With the helper |
 |---|---|
-| ![Cat without a hat](images/cats/us.png)<br>**English:** no hat, and a blue flash on the keyboard | ![Cat with a nón lá](images/cats/viet.png)<br>**Vietnamese:** the cat puts on a nón lá, and the keyboard flashes red |
-| ![Calculator cat with a nón lá](images/cats/viet_num.png)<br>**On every layer:** the calculator cat keeps its hat on | ![Rocket cat with a nón lá](images/cats/viet_rocket.png)<br>**In the rocket too:** so you see the language before you type |
-| ![Thermometer at 34 degrees](images/cats/cool.png)<br>**Cool computer:** 34 °C, with little in the thermometer | ![Thermometer at 100 degrees](images/cats/hot.png)<br>**Hot computer:** 100 °C, with the thermometer full |
+| ![Cat without a hat](images/cats/base.png) | ![Cat with a nón lá and a thermometer](images/cats/viet.png) |
 
-Install it on each computer. Each one's language is remembered separately.
+| Feature | Without | With |
+|---|---|---|
+| Language on the screen | no hat in any language | every cat wears a nón lá for Vietnamese |
+| Language lights | blue, even for Vietnamese | red for Vietnamese, blue for US |
+| Temperature | no thermometer | shown on Linux and Windows, over USB |
+| Everything else | works | works the same |
 
-| System | Install | Language it sees | Temperature |
+### Install the helper
+
+Install it once on each computer. It reads which input method is on, never what you type.
+
+| System | Run | Language it sees | Temperature |
 |---|---|---|---|
-| Linux | [`tools/cornix-lang/linux/install.sh`](tools/cornix-lang/linux/install.sh) | fcitx5, ibus, GNOME and KDE layouts | Yes, over USB |
-| Mac | [`tools/cornix-lang/mac/install.sh`](tools/cornix-lang/mac/install.sh) | Apple's Vietnamese input, OpenKey. Not EVKey | No |
-| Windows | There isn't one | | |
+| Linux | [`tools/cornix-lang/linux/install.sh`](tools/cornix-lang/linux/install.sh) | fcitx5, ibus, GNOME and KDE layouts | the CPU |
+| Windows | [`tools/cornix-lang/windows/install.cmd`](tools/cornix-lang/windows/install.cmd) | Windows' own keyboards, OpenKey, and UniKey while its icon is on the taskbar. Not EVKey | what the computer's maker reports, which some computers don't. The CPU, if OpenHardwareMonitor runs |
+| Mac | [`tools/cornix-lang/mac/install.sh`](tools/cornix-lang/mac/install.sh) | Apple's Vietnamese input, OpenKey. Not EVKey | no |
 
-It reads the name of the input method, never what you type. `cornix-lang --status` shows what it sees, and `cornix-lang --set vi` or `--set us` tries the hat by hand. `uninstall.sh` in the same folder removes it.
+The [helper's own page](tools/cornix-lang/README.md) explains how to check it, test the hat and remove it.
 
 ## The lights warn you about hidden states
 
 | Light | Half | Means |
 |---|---|---|
-| 🔴 Red flash | both | Typing Vietnamese |
+| 🔴 Red flash | both | Typing Vietnamese. Needs the [helper](#with-and-without-the-helper-program) |
 | 🔵 Blue flash | both | Typing US English |
 | 🟢 Green, every 3 seconds | right | Mouse mode is on, so letters don't type |
 | ⚪ White, every 3 seconds | left | Caps Lock is on |
